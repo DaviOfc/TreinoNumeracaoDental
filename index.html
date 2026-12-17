@@ -1,1232 +1,426 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Treino Odontológico — FDI &amp; Universal ADA</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #0b1120;
-            color: #f8fafc;
-            -webkit-tap-highlight-color: transparent;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="description" content="Jogos de treino odontológico: numeração dental FDI e Universal ADA e terços do FDI 11 na face vestibular.">
+  <title>Treino Odontológico</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --sidebar: #0f172a;
+      --sidebar-hover: #1e293b;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --sidebar-width: 272px;
+      --topbar-height: 54px;
+    }
 
-        /* Estilização interativa dos dentes no SVG */
-        /* Grupo externo: responsável APENAS pelo posicionamento SVG e área de clique estável */
-        .tooth-group {
-            cursor: pointer;
-            pointer-events: bounding-box;
-            transition: opacity 0.25s ease;
-        }
+    * { box-sizing: border-box; }
 
-        /* Grupo interno: recebe escala, sombra e animações sem sobrescrever o translate/rotate do SVG */
-        .tooth-visual {
-            transition: transform 0.16s ease, filter 0.16s ease;
-            transform-box: fill-box;
-            transform-origin: center;
-        }
+    html, body {
+      margin: 0;
+      height: 100%;
+    }
 
-        .tooth-group:hover:not(.tooth-disabled):not(.tooth-locked) .tooth-visual {
-            filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.85));
-            transform: scale(1.07);
-        }
+    body {
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+      overflow: hidden;
+    }
 
-        .tooth-group:hover:not(.tooth-disabled):not(.tooth-locked) .tooth-body {
-            stroke: #38bdf8;
-            stroke-width: 2.2;
-        }
+    /* ---------- Menu lateral ---------- */
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sidebar-width);
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.24s ease;
+    }
 
-        .tooth-disabled {
-            opacity: 0.18;
-            cursor: not-allowed;
-            pointer-events: none;
-        }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 18px 16px;
+    }
 
-        .tooth-locked {
-            cursor: default;
-        }
+    .brand-icon {
+      flex: 0 0 auto;
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+    }
 
-        /* Estados de feedback nos dentes */
-        .tooth-correct .tooth-body {
-            fill: url(#toothGreenGrad) !important;
-            stroke: #22c55e !important;
-            stroke-width: 2.6 !important;
-        }
-        .tooth-correct .tooth-visual {
-            filter: drop-shadow(0 0 12px rgba(34, 197, 94, 0.9));
-            transform: scale(1.1);
-        }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
 
-        .tooth-wrong .tooth-body {
-            fill: url(#toothRedGrad) !important;
-            stroke: #ef4444 !important;
-            stroke-width: 2.6 !important;
-        }
-        .tooth-wrong .tooth-visual {
-            filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.85));
-        }
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
 
-        @keyframes pulseCorrect {
-            0%, 100% {
-                filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.7));
-                transform: scale(1.05);
-            }
-            50% {
-                filter: drop-shadow(0 0 18px rgba(74, 222, 128, 1));
-                transform: scale(1.12);
-            }
-        }
+    .nav-label {
+      margin: 10px 18px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
 
-        .tooth-reveal .tooth-visual {
-            animation: pulseCorrect 0.65s ease-in-out infinite;
-        }
-        .tooth-reveal .tooth-body {
-            fill: url(#toothGreenGrad) !important;
-            stroke: #4ade80 !important;
-            stroke-width: 2.8 !important;
-        }
+    nav {
+      padding: 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
 
-        /* Destaque brilhante para o dente alvo no Modo Invertido */
-        @keyframes pulsePrompt {
-            0%, 100% {
-                filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.85));
-                transform: scale(1.06);
-            }
-            50% {
-                filter: drop-shadow(0 0 22px rgba(125, 211, 252, 1));
-                transform: scale(1.13);
-            }
-        }
+    .game-btn {
+      appearance: none;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      padding: 12px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
 
-        .tooth-prompt .tooth-visual {
-            animation: pulsePrompt 1.1s ease-in-out infinite;
-        }
-        .tooth-prompt .tooth-body {
-            fill: url(#toothGlowGrad) !important;
-            stroke: #e0f2fe !important;
-            stroke-width: 2.8 !important;
-        }
+    .game-btn:hover { background: var(--sidebar-hover); }
 
-        /* Transição suave para guias */
-        .guides-layer {
-            transition: opacity 0.25s ease;
-        }
-        .guides-hidden {
-            opacity: 0;
-            pointer-events: none;
-        }
+    .game-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
 
-        /* Switch customizado */
-        .toggle-checkbox:checked + .toggle-label {
-            background-color: #0ea5e9;
-        }
-        .toggle-checkbox:checked + .toggle-label .toggle-dot {
-            transform: translateX(1.25rem);
-        }
-    </style>
+    .game-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .game-badge {
+      flex: 0 0 auto;
+      min-width: 42px;
+      height: 42px;
+      padding: 0 6px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .game-btn.active .game-badge {
+      background: var(--accent);
+      color: #082f49;
+    }
+
+    .game-text { min-width: 0; }
+
+    .game-name {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .game-desc {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 16px 18px calc(16px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .sidebar-footer a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .sidebar-footer a:hover { text-decoration: underline; }
+
+    /* ---------- Área do jogo ---------- */
+    .main {
+      margin-left: var(--sidebar-width);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      flex: 0 0 var(--topbar-height);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      background: rgba(15, 23, 42, 0.92);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .menu-toggle {
+      display: none;
+      appearance: none;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #1e293b;
+      color: var(--text);
+      font-size: 19px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .topbar-title {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .open-direct {
+      flex: 0 0 auto;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .open-direct:hover {
+      color: var(--text);
+      background: var(--sidebar-hover);
+    }
+
+    .frame-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background: var(--bg);
+    }
+
+    iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    iframe.loaded { opacity: 1; }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.62);
+      z-index: 30;
+    }
+
+    /* ---------- Celular: menu vira gaveta ---------- */
+    @media (max-width: 820px) {
+      .sidebar {
+        transform: translateX(-105%);
+        box-shadow: 24px 0 48px rgba(0, 0, 0, 0.45);
+      }
+
+      body.menu-open .sidebar { transform: translateX(0); }
+      body.menu-open .overlay { display: block; }
+
+      .main { margin-left: 0; }
+      .menu-toggle { display: grid; place-items: center; }
+      .open-direct span { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sidebar, iframe, .game-btn { transition: none; }
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-5 select-none">
+<body>
+  <aside class="sidebar" id="sidebar" aria-label="Menu de jogos">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">🦷</div>
+      <div>
+        <h1>Treino Odontológico</h1>
+        <p>Jogos de treino</p>
+      </div>
+    </div>
+
+    <p class="nav-label">Jogos</p>
+    <nav id="gameNav">
+      <button type="button" class="game-btn" data-game="numeracao">
+        <span class="game-badge" aria-hidden="true">32</span>
+        <span class="game-text">
+          <span class="game-name">Numeração Dental</span>
+          <span class="game-desc">FDI e Universal ADA · dentição permanente</span>
+        </span>
+      </button>
+
+      <button type="button" class="game-btn" data-game="tercos-11">
+        <span class="game-badge" aria-hidden="true">11</span>
+        <span class="game-text">
+          <span class="game-name">Terços do FDI 11</span>
+          <span class="game-desc">Face vestibular · terços da coroa</span>
+        </span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      Feito por <a href="https://github.com/DaviOfc/TreinoNumeracaoDental" target="_blank" rel="noopener">DaviOfc no GitHub</a>
+    </div>
+  </aside>
+
+  <div class="overlay" id="overlay" aria-hidden="true"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menu de jogos" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <p class="topbar-title" id="topbarTitle">Numeração Dental</p>
+      <a class="open-direct" id="openDirect" href="./treino_denticao_permanente0.3.html" target="_blank" rel="noopener" title="Abrir este jogo em uma nova aba">↗<span> Abrir direto</span></a>
+    </header>
+
+    <div class="frame-wrap">
+      <iframe id="gameFrame" title="Numeração Dental" allow="fullscreen"></iframe>
+      <noscript>
+        <p style="padding:20px">
+          Ative o JavaScript para usar o menu, ou abra direto:
+          <a href="./treino_denticao_permanente0.3.html" style="color:#38bdf8">Numeração Dental</a> ·
+          <a href="./treino_de_ter_os_fdi_11_face_vestibular.html" style="color:#38bdf8">Terços do FDI 11</a>
+        </p>
+      </noscript>
+    </div>
+  </main>
+
+  <script>
+    const GAMES = {
+      "numeracao": {
+        title: "Numeração Dental",
+        src: "./treino_denticao_permanente0.3.html"
+      },
+      "tercos-11": {
+        title: "Terços do FDI 11 — Face Vestibular",
+        src: "./treino_de_ter_os_fdi_11_face_vestibular.html"
+      }
+    };
+
+    const frame = document.getElementById("gameFrame");
+    const topbarTitle = document.getElementById("topbarTitle");
+    const openDirect = document.getElementById("openDirect");
+    const menuToggle = document.getElementById("menuToggle");
+    const overlay = document.getElementById("overlay");
+    const buttons = Array.from(document.querySelectorAll(".game-btn"));
+    let current = null;
+
+    function closeMenu() {
+      document.body.classList.remove("menu-open");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "Abrir menu de jogos");
+    }
+
+    function openMenu() {
+      document.body.classList.add("menu-open");
+      menuToggle.setAttribute("aria-expanded", "true");
+      menuToggle.setAttribute("aria-label", "Fechar menu de jogos");
+    }
+
+    function selectGame(id, updateHash = true) {
+      const game = GAMES[id] || GAMES["numeracao"];
+      const gameId = GAMES[id] ? id : "numeracao";
+
+      buttons.forEach((btn) => {
+        const isActive = btn.dataset.game === gameId;
+        btn.classList.toggle("active", isActive);
+        if (isActive) btn.setAttribute("aria-current", "page");
+        else btn.removeAttribute("aria-current");
+      });
+
+      topbarTitle.textContent = game.title;
+      document.title = game.title + " · Treino Odontológico";
+      openDirect.href = game.src;
+      frame.title = game.title;
 
-    <!-- Container Principal -->
-    <main class="w-full max-w-4xl flex flex-col gap-3 sm:gap-4">
+      if (current !== gameId) {
+        current = gameId;
+        frame.classList.remove("loaded");
+        frame.src = game.src;
+      }
 
-        <!-- Cabeçalho e Placar Compacto -->
-        <header class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
-                    <!-- Ícone SVG de Dente -->
-                    <svg class="w-6 h-6 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M7 4c-2 0-3.5 1.8-3.5 4.2 0 2.1.8 4.2 1.5 6.4.6 1.9 1.1 5.4 2.5 5.4 1.2 0 1.6-2.5 2.5-4 .5-.8 1.5-.8 2 0 .9 1.5 1.3 4 2.5 4 1.4 0 1.9-3.5 2.5-5.4.7-2.2 1.5-4.3 1.5-6.4C18.5 5.8 17 4 15 4c-1.5 0-2.3.8-3 .8S10.5 4 9 4H7z"/>
-                    </svg>
-                </div>
-                <div>
-                    <h1 id="app-title" class="text-base sm:text-lg font-bold text-slate-100 leading-tight">Treino FDI — Dentição Permanente</h1>
-                    <p class="text-xs text-slate-400">Visão clínica frontal (olhando de frente para o paciente)</p>
-                </div>
-            </div>
+      if (updateHash && location.hash !== "#" + gameId) {
+        history.replaceState(null, "", "#" + gameId);
+      }
 
-            <!-- Placar -->
-            <div class="grid grid-cols-5 gap-1.5 sm:gap-2 text-center">
-                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
-                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Acertos</div>
-                    <div id="stat-hits" class="text-sm sm:text-base font-bold text-emerald-400">0</div>
-                </div>
-                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
-                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Erros</div>
-                    <div id="stat-misses" class="text-sm sm:text-base font-bold text-rose-400">0</div>
-                </div>
-                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
-                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Seq.</div>
-                    <div id="stat-streak" class="text-sm sm:text-base font-bold text-amber-400">0</div>
-                </div>
-                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
-                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Recorde</div>
-                    <div id="stat-best" class="text-sm sm:text-base font-bold text-sky-400">0</div>
-                </div>
-                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
-                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Precisão</div>
-                    <div id="stat-accuracy" class="text-sm sm:text-base font-bold text-slate-200">—</div>
-                </div>
-            </div>
-        </header>
+      closeMenu();
+    }
 
-        <!-- Painel do Dente Alvo e Feedback -->
-        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col items-center justify-center text-center relative overflow-hidden">
-            <!-- Seletores de Sistema de Numeração e Modo de Jogo -->
-            <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
-                <!-- Seletor de Sistema de Numeração (FDI / Universal ADA) -->
-                <div class="inline-flex items-center p-1 rounded-xl bg-slate-950/80 border border-slate-800" role="tablist" aria-label="Sistema de numeração dentária">
-                    <button id="mode-fdi" type="button" role="tab" aria-selected="true"
-                            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-sky-500 text-slate-950 shadow">
-                        FDI (11–48)
-                    </button>
-                    <button id="mode-ada" type="button" role="tab" aria-selected="false"
-                            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-400 hover:text-slate-200">
-                        Universal ADA (#1–#32)
-                    </button>
-                </div>
+    frame.addEventListener("load", () => frame.classList.add("loaded"));
 
-                <!-- Seletor de Modo de Jogo (Achar o dente / Modo Invertido) -->
-                <div class="inline-flex items-center p-1 rounded-xl bg-slate-950/80 border border-slate-800" role="tablist" aria-label="Modo de jogo">
-                    <button id="game-mode-find" type="button" role="tab" aria-selected="true"
-                            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-emerald-500 text-slate-950 shadow">
-                        Clicar no dente
-                    </button>
-                    <button id="game-mode-identify" type="button" role="tab" aria-selected="false"
-                            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-400 hover:text-slate-200">
-                        Digitar o número
-                    </button>
-                </div>
-            </div>
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => selectGame(btn.dataset.game));
+    });
 
-            <!-- Painel do Modo Clássico (Recebe o número e clica no dente) -->
-            <div id="find-mode-panel" class="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
-                <span id="target-prompt" class="text-sm sm:text-base font-medium text-slate-300">Encontre o dente (FDI):</span>
-                <div id="target-badge" class="inline-flex items-center justify-center min-w-[4.5rem] px-4 py-1.5 rounded-xl bg-sky-500/20 border-2 border-sky-400/70 text-sky-300 text-3xl sm:text-4xl font-extrabold tracking-tight shadow-inner">
-                    --
-                </div>
-            </div>
+    menuToggle.addEventListener("click", () => {
+      document.body.classList.contains("menu-open") ? closeMenu() : openMenu();
+    });
 
-            <!-- Painel do Modo Invertido (Dente brilha e usuário digita o número) -->
-            <form id="identify-form" class="hidden flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3" novalidate>
-                <label id="identify-prompt" for="tooth-input" class="text-sm sm:text-base font-medium text-slate-300">
-                    Qual é o dente brilhando (FDI)?
-                </label>
-                <div class="flex items-center gap-2">
-                    <input id="tooth-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"
-                           placeholder="Ex: 16"
-                           class="w-28 sm:w-32 px-3 py-1.5 rounded-xl bg-slate-950/90 border-2 border-sky-400/70 text-sky-200 placeholder-slate-500 text-2xl sm:text-3xl font-extrabold text-center tracking-tight shadow-inner focus:outline-none focus:border-sky-300 transition-colors"/>
-                    <button id="btn-submit-answer" type="submit"
-                            class="px-4 sm:px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 text-xs sm:text-sm font-bold shadow transition-all cursor-pointer">
-                        Confirmar
-                    </button>
-                </div>
-            </form>
+    overlay.addEventListener("click", closeMenu);
 
-            <!-- Barra de Feedback Dinâmico -->
-            <div id="feedback-box" class="mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-slate-800/50 text-slate-400 border border-slate-800">
-                Clique no dente correspondente na arcada abaixo.
-            </div>
-        </section>
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeMenu();
+    });
 
-        <!-- Área Principal da Boca Aberta (SVG) -->
-        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-2 sm:p-4 shadow-2xl flex flex-col items-center justify-center relative">
-            <div class="w-full max-w-[540px] max-h-[62vh] aspect-[640/700] relative flex items-center justify-center">
-                <svg id="mouth-svg" viewBox="0 0 640 700" class="w-full h-full max-h-[62vh] overflow-visible" aria-label="Ilustração interativa da dentição permanente">
-                    <defs>
-                        <!-- Gradiente dos Lábios -->
-                        <radialGradient id="lipsGrad" cx="50%" cy="45%" r="58%">
-                            <stop offset="0%" stop-color="#c95b6d"/>
-                            <stop offset="65%" stop-color="#9f3a4d"/>
-                            <stop offset="100%" stop-color="#6e2232"/>
-                        </radialGradient>
+    window.addEventListener("hashchange", () => {
+      selectGame(location.hash.replace("#", ""), false);
+    });
 
-                        <!-- Gradiente da Cavidade Oral -->
-                        <radialGradient id="cavityGrad" cx="50%" cy="50%" r="55%">
-                            <stop offset="0%" stop-color="#1a070d"/>
-                            <stop offset="70%" stop-color="#2e0d17"/>
-                            <stop offset="100%" stop-color="#471523"/>
-                        </radialGradient>
-
-                        <!-- Gradiente da Língua -->
-                        <radialGradient id="tongueGrad" cx="50%" cy="35%" r="65%">
-                            <stop offset="0%" stop-color="#b5485b"/>
-                            <stop offset="65%" stop-color="#8a2c3e"/>
-                            <stop offset="100%" stop-color="#5c1926"/>
-                        </radialGradient>
-
-                        <!-- Gradiente da Gengiva -->
-                        <linearGradient id="gumUpperGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                            <stop offset="0%" stop-color="#b84a5e"/>
-                            <stop offset="100%" stop-color="#d97587"/>
-                        </linearGradient>
-                        <linearGradient id="gumLowerGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-                            <stop offset="0%" stop-color="#b84a5e"/>
-                            <stop offset="100%" stop-color="#d97587"/>
-                        </linearGradient>
-
-                        <!-- Gradiente Natural do Esmalte (Marfim) -->
-                        <linearGradient id="toothIvoryGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#ffffff"/>
-                            <stop offset="50%" stop-color="#f7f4e9"/>
-                            <stop offset="100%" stop-color="#e3dcc8"/>
-                        </linearGradient>
-
-                        <!-- Gradiente Verde (Acerto) -->
-                        <linearGradient id="toothGreenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#bbf7d0"/>
-                            <stop offset="50%" stop-color="#4ade80"/>
-                            <stop offset="100%" stop-color="#16a34a"/>
-                        </linearGradient>
-
-                        <!-- Gradiente Vermelho (Erro) -->
-                        <linearGradient id="toothRedGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#fecaca"/>
-                            <stop offset="50%" stop-color="#f87171"/>
-                            <stop offset="100%" stop-color="#dc2626"/>
-                        </linearGradient>
-
-                        <!-- Gradiente Azul Luminoso (Dente Alvo no Modo Invertido) -->
-                        <linearGradient id="toothGlowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#f0f9ff"/>
-                            <stop offset="45%" stop-color="#7dd3fc"/>
-                            <stop offset="100%" stop-color="#0284c7"/>
-                        </linearGradient>
-
-                        <!-- Sombra suave para a boca -->
-                        <filter id="mouthShadow" x="-10%" y="-10%" width="120%" height="120%">
-                            <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.55"/>
-                        </filter>
-                    </defs>
-
-                    <!-- 1. Contorno Externo dos Lábios (abertura longitudinal ampla) -->
-                    <path d="M 42,350
-                             C 42,150 150,30 320,30
-                             C 490,30 598,150 598,350
-                             C 598,550 490,670 320,670
-                             C 150,670 42,550 42,350 Z"
-                          fill="url(#lipsGrad)" stroke="#521623" stroke-width="3" filter="url(#mouthShadow)"/>
-
-                    <!-- Brilho sutil nos lábios -->
-                    <path d="M 175,52 C 250,36 390,36 465,52" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="4" stroke-linecap="round"/>
-                    <path d="M 200,652 C 265,664 375,664 440,652" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4" stroke-linecap="round"/>
-
-                    <!-- 2. Cavidade Oral Escura -->
-                    <path d="M 72,350
-                             C 72,175 168,62 320,62
-                             C 472,62 568,175 568,350
-                             C 568,525 472,638 320,638
-                             C 168,638 72,525 72,350 Z"
-                          fill="url(#cavityGrad)" stroke="#3b0d18" stroke-width="2.5"/>
-
-                    <!-- Fundo da garganta / palato mole sutil -->
-                    <ellipse cx="320" cy="322" rx="108" ry="82" fill="#120408" opacity="0.78"/>
-                    <!-- Úvula sutil -->
-                    <path d="M 302,272 Q 320,310 338,272" fill="#5e1b2b" opacity="0.65"/>
-
-                    <!-- Língua estilizada ao centro-baixo -->
-                    <path d="M 218,452
-                             C 218,388 260,368 320,368
-                             C 380,368 422,388 422,452
-                             C 422,508 380,540 320,540
-                             C 260,540 218,508 218,452 Z"
-                          fill="url(#tongueGrad)" opacity="0.82"/>
-                    <!-- Sulco central da língua -->
-                    <path d="M 320,382 L 320,492" stroke="#4f1420" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
-
-                    <!-- 3. Gengiva Superior (Arco elíptico exato centrado em 320, 292, sincronizado aos dentes) -->
-                    <path d="M 100,292
-                             A 220,212 0 0 1 540,292
-                             A 24,14 0 0 1 492,292
-                             A 172,164 0 0 0 148,292
-                             A 24,14 0 0 1 100,292 Z"
-                          fill="url(#gumUpperGrad)" stroke="#9e3d51" stroke-width="1.6"/>
-
-                    <!-- 4. Gengiva Inferior (Arco elíptico exato centrado em 320, 408, sincronizado aos dentes) -->
-                    <path d="M 104,408
-                             A 216,210 0 0 0 536,408
-                             A 24,14 0 0 0 488,408
-                             A 168,162 0 0 1 152,408
-                             A 24,14 0 0 0 104,408 Z"
-                          fill="url(#gumLowerGrad)" stroke="#9e3d51" stroke-width="1.6"/>
-
-                    <!-- 5. Camada de Guias (Linha Média, Plano Oclusal e Lados do Paciente) -->
-                    <g id="guides-layer" class="guides-layer">
-                        <!-- Linha média vertical tracejada -->
-                        <line x1="320" y1="20" x2="320" y2="680" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.5"/>
-                        <!-- Linha horizontal divisória do plano oclusal entre arcadas -->
-                        <line x1="68" y1="350" x2="572" y2="350" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 6" opacity="0.32"/>
-
-                        <!-- Rótulo Esquerdo = Lado Direito do Paciente -->
-                        <g transform="translate(10, 350)">
-                            <rect x="-4" y="-22" width="54" height="44" rx="8" fill="#0f172a" fill-opacity="0.86" stroke="#334155" stroke-width="1"/>
-                            <text x="23" y="-5" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700">DIR.</text>
-                            <text x="23" y="10" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="500">Paciente</text>
-                        </g>
-
-                        <!-- Rótulo Direito = Lado Esquerdo do Paciente -->
-                        <g transform="translate(576, 350)">
-                            <rect x="0" y="-22" width="54" height="44" rx="8" fill="#0f172a" fill-opacity="0.86" stroke="#334155" stroke-width="1"/>
-                            <text x="27" y="-5" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700">ESQ.</text>
-                            <text x="27" y="10" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="500">Paciente</text>
-                        </g>
-
-                        <!-- Indicadores discretos de Quadrante -->
-                        <text id="guide-q1" x="82" y="54" fill="#64748b" font-size="11.5" font-weight="600">Q1 (Sup. Dir.)</text>
-                        <text id="guide-q2" x="558" y="54" text-anchor="end" fill="#64748b" font-size="11.5" font-weight="600">Q2 (Sup. Esq.)</text>
-                        <text id="guide-q4" x="82" y="660" fill="#64748b" font-size="11.5" font-weight="600">Q4 (Inf. Dir.)</text>
-                        <text id="guide-q3" x="558" y="660" text-anchor="end" fill="#64748b" font-size="11.5" font-weight="600">Q3 (Inf. Esq.)</text>
-                    </g>
-
-                    <!-- 6. Camada dos 32 Dentes (gerada via JavaScript) -->
-                    <g id="teeth-layer"></g>
-                </svg>
-            </div>
-        </section>
-
-        <!-- Barra de Controles / Opções -->
-        <footer class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl flex flex-wrap items-center justify-between gap-4">
-            <div class="flex flex-wrap items-center gap-4 sm:gap-6">
-                <!-- Toggle Incluir Sisos -->
-                <label class="flex items-center gap-2.5 cursor-pointer">
-                    <div class="relative">
-                        <input type="checkbox" id="toggle-wisdom" class="sr-only toggle-checkbox" checked>
-                        <div class="toggle-label w-10 h-5 bg-slate-700 rounded-full transition-colors duration-200 flex items-center p-0.5">
-                            <div class="toggle-dot w-4 h-4 bg-white rounded-full shadow transform transition-transform duration-200"></div>
-                        </div>
-                    </div>
-                    <span class="text-xs sm:text-sm font-medium text-slate-300">Incluir Sisos (3ºs molares)</span>
-                </label>
-
-                <!-- Toggle Mostrar Guias -->
-                <label class="flex items-center gap-2.5 cursor-pointer">
-                    <div class="relative">
-                        <input type="checkbox" id="toggle-guides" class="sr-only toggle-checkbox" checked>
-                        <div class="toggle-label w-10 h-5 bg-slate-700 rounded-full transition-colors duration-200 flex items-center p-0.5">
-                            <div class="toggle-dot w-4 h-4 bg-white rounded-full shadow transform transition-transform duration-200"></div>
-                        </div>
-                    </div>
-                    <span class="text-xs sm:text-sm font-medium text-slate-300">Mostrar Guias (Lados / Linha Média / Plano Oclusal)</span>
-                </label>
-            </div>
-
-            <!-- Botão Reiniciar -->
-            <button id="btn-reset" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition-all cursor-pointer">
-                <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                    <path d="M3 3v5h5"/>
-                </svg>
-                Reiniciar
-            </button>
-        </footer>
-    </main>
-
-    <script>
-        /**
-         * Definições anatômicas (largura mesiodistal `w` e profundidade vestibulolingual `h`)
-         * para cada posição (1 a 8) em cada arcada.
-         * O posicionamento ao longo da elipse é calculado por comprimento de arco real,
-         * garantindo alinhamento exato com o centro da gengiva e espaçamento uniforme.
-         * - Arcada Superior: centro em (320, 292), linha média da gengiva em rx=196, ry=188
-         * - Arcada Inferior: centro em (320, 408), linha média da gengiva em rx=192, ry=186
-         */
-        const UPPER_SPECS = [
-            { pos: 1, w: 34, h: 26, type: 'incisor_central_sup' },
-            { pos: 2, w: 28, h: 24, type: 'incisor_lateral_sup' },
-            { pos: 3, w: 29, h: 27, type: 'canine' },
-            { pos: 4, w: 30, h: 28, type: 'premolar' },
-            { pos: 5, w: 30, h: 28, type: 'premolar' },
-            { pos: 6, w: 38, h: 35, type: 'molar' },
-            { pos: 7, w: 35, h: 33, type: 'molar' },
-            { pos: 8, w: 32, h: 30, type: 'molar_wisdom' }
-        ];
-
-        const LOWER_SPECS = [
-            { pos: 1, w: 27, h: 24, type: 'incisor_inf' },
-            { pos: 2, w: 28, h: 24, type: 'incisor_inf' },
-            { pos: 3, w: 29, h: 27, type: 'canine' },
-            { pos: 4, w: 30, h: 28, type: 'premolar' },
-            { pos: 5, w: 31, h: 28, type: 'premolar' },
-            { pos: 6, w: 39, h: 35, type: 'molar' },
-            { pos: 7, w: 36, h: 33, type: 'molar' },
-            { pos: 8, w: 33, h: 30, type: 'molar_wisdom' }
-        ];
-
-        /**
-         * Calcula o ângulo paramétrico e a rotação normal exata de cada dente ao longo
-         * de um quadrante de elipse usando comprimento de arco real (sem distorção).
-         */
-        function computeArchPlacements(specs, rx, ry, gapPx = 5.0, midlineGapPx = 4.0) {
-            const steps = 900;
-            const table = [{ theta: 0, s: 0 }];
-            let prevX = 0;
-            let prevY = ry;
-            let accS = 0;
-
-            for (let i = 1; i <= steps; i++) {
-                const theta = (i / steps) * (Math.PI / 2);
-                const x = rx * Math.sin(theta);
-                const y = ry * Math.cos(theta);
-                accS += Math.hypot(x - prevX, y - prevY);
-                table.push({ theta, s: accS });
-                prevX = x;
-                prevY = y;
-            }
-
-            let cursor = midlineGapPx / 2;
-            return specs.map((spec) => {
-                const targetS = cursor + spec.w / 2;
-                cursor += spec.w + gapPx;
-
-                // Busca o ângulo paramétrico correspondente ao comprimento de arco alvo
-                let theta = Math.PI / 2;
-                for (let i = 1; i < table.length; i++) {
-                    if (table[i].s >= targetS) {
-                        const t0 = table[i - 1];
-                        const t1 = table[i];
-                        const frac = (targetS - t0.s) / (t1.s - t0.s || 1);
-                        theta = t0.theta + frac * (t1.theta - t0.theta);
-                        break;
-                    }
-                }
-
-                // Ângulo da normal externa da elipse (perpendicular à curvatura da gengiva)
-                const normalDeg = Math.atan2(ry * Math.sin(theta), rx * Math.cos(theta)) * (180 / Math.PI);
-                return { spec, theta, normalDeg };
-            });
-        }
-
-        /**
-         * Constrói o path SVG anatômico de um dente centrado em (0, 0),
-         * orientado com a face vestibular voltada para cima (-y) e lingual/palatina para baixo (+y).
-         */
-        function buildToothSVGContent(w, h, type) {
-            const hw = w / 2;
-            const hh = h / 2;
-            let bodyPath = '';
-            let detailMarkup = '';
-
-            if (type === 'incisor_central_sup' || type === 'incisor_lateral_sup' || type === 'incisor_inf') {
-                // Formato de incisivo: borda vestibular levemente curva, borda incisal mais reta
-                bodyPath = `
-                    M ${-hw * 0.88},${-hh * 0.72}
-                    Q 0,${-hh * 1.05} ${hw * 0.88},${-hh * 0.72}
-                    Q ${hw},${0} ${hw * 0.85},${hh * 0.82}
-                    Q 0,${hh * 1.02} ${-hw * 0.85},${hh * 0.82}
-                    Q ${-hw},${0} ${-hw * 0.88},${-hh * 0.72} Z
-                `;
-                // Linha sutil na borda incisal / cíngulo
-                detailMarkup = `
-                    <path d="M ${-hw * 0.55},${hh * 0.35} Q 0,${hh * 0.55} ${hw * 0.55},${hh * 0.35}"
-                          fill="none" stroke="#c8bfa6" stroke-width="1.1" stroke-linecap="round" opacity="0.75"/>
-                `;
-            } else if (type === 'canine') {
-                // Formato de canino: levemente pontiagudo na cúspide
-                bodyPath = `
-                    M ${-hw * 0.85},${-hh * 0.65}
-                    Q 0,${-hh * 1.1} ${hw * 0.85},${-hh * 0.65}
-                    Q ${hw * 1.02},${0} ${hw * 0.72},${hh * 0.68}
-                    Q 0,${hh * 1.18} ${-hw * 0.72},${hh * 0.68}
-                    Q ${-hw * 1.02},${0} ${-hw * 0.85},${-hh * 0.65} Z
-                `;
-                // Crista central sutil
-                detailMarkup = `
-                    <path d="M 0,${-hh * 0.4} L 0,${hh * 0.65}"
-                          fill="none" stroke="#c8bfa6" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
-                `;
-            } else if (type === 'premolar') {
-                // Formato de pré-molar: ovalado com sulco central dividindo cúspides vestibular e lingual
-                bodyPath = `
-                    M ${-hw * 0.86},${-hh * 0.62}
-                    Q 0,${-hh * 1.08} ${hw * 0.86},${-hh * 0.62}
-                    Q ${hw * 1.04},${0} ${hw * 0.82},${hh * 0.68}
-                    Q 0,${hh * 1.06} ${-hw * 0.82},${hh * 0.68}
-                    Q ${-hw * 1.04},${0} ${-hw * 0.86},${-hh * 0.62} Z
-                `;
-                // Sulco oclusal central + fossetas
-                detailMarkup = `
-                    <path d="M ${-hw * 0.52},0 Q 0,${hh * 0.14} ${hw * 0.52},0"
-                          fill="none" stroke="#bcae8e" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>
-                    <path d="M ${-hw * 0.42},${-hh * 0.18} L ${-hw * 0.52},0 L ${-hw * 0.42},${hh * 0.18}"
-                          fill="none" stroke="#bcae8e" stroke-width="1" stroke-linecap="round" opacity="0.6"/>
-                    <path d="M ${hw * 0.42},${-hh * 0.18} L ${hw * 0.52},0 L ${hw * 0.42},${hh * 0.18}"
-                          fill="none" stroke="#bcae8e" stroke-width="1" stroke-linecap="round" opacity="0.6"/>
-                `;
-            } else {
-                // Molares (1º, 2º e 3º): maiores, quadrangulares arredondados com fissuras em cruz
-                bodyPath = `
-                    M ${-hw * 0.85},${-hh * 0.72}
-                    Q ${-hw * 0.38},${-hh * 1.06} 0,${-hh * 0.92}
-                    Q ${hw * 0.38},${-hh * 1.06} ${hw * 0.85},${-hh * 0.72}
-                    Q ${hw * 1.05},0 ${hw * 0.85},${hh * 0.72}
-                    Q ${hw * 0.38},${hh * 1.06} 0,${hh * 0.92}
-                    Q ${-hw * 0.38},${hh * 1.06} ${-hw * 0.85},${hh * 0.72}
-                    Q ${-hw * 1.05},0 ${-hw * 0.85},${-hh * 0.72} Z
-                `;
-                // Fissuras oclusais (desenho sutil de cúspides)
-                detailMarkup = `
-                    <path d="M ${-hw * 0.58},0 Q 0,${hh * 0.1} ${hw * 0.58},0"
-                          fill="none" stroke="#b8a98a" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>
-                    <path d="M 0,${-hh * 0.54} Q ${-hw * 0.08},0 0,${hh * 0.54}"
-                          fill="none" stroke="#b8a98a" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>
-                    <circle cx="0" cy="0" r="1.4" fill="#b8a98a" opacity="0.75"/>
-                `;
-            }
-
-            return `
-                <path class="tooth-body" d="${bodyPath}" fill="url(#toothIvoryGrad)" stroke="#b5aa91" stroke-width="1.4" stroke-linejoin="round"/>
-                ${detailMarkup}
-            `;
-        }
-
-        /**
-         * Gera todos os 32 dentes no SVG com precisão anatômica e posicionamento em arco.
-         */
-        function renderTeeth() {
-            const teethLayer = document.getElementById('teeth-layer');
-            teethLayer.innerHTML = '';
-
-            const svgNS = 'http://www.w3.org/2000/svg';
-
-            // Função auxiliar para criar um elemento <g> de dente
-            function createToothElement(fdi, x, y, rotationDeg, spec) {
-                const g = document.createElementNS(svgNS, 'g');
-                g.setAttribute('class', 'tooth-group');
-                g.setAttribute('id', `tooth-${fdi}`);
-                g.setAttribute('data-fdi', fdi);
-                g.setAttribute('role', 'button');
-                g.setAttribute('tabindex', '0');
-                g.setAttribute('aria-label', `Dente ${fdi}`);
-                g.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rotationDeg.toFixed(1)})`);
-
-                // Envolve o desenho do dente em um grupo interno (.tooth-visual) para isolar o scale/animações do translate/rotate
-                g.innerHTML = `<g class="tooth-visual">${buildToothSVGContent(spec.w, spec.h, spec.type)}</g>`;
-
-                // Eventos de clique e teclado (acessibilidade)
-                g.addEventListener('click', () => handleToothClick(fdi));
-                g.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleToothClick(fdi);
-                    }
-                });
-
-                teethLayer.appendChild(g);
-            }
-
-            // --- ARCADA SUPERIOR (Quadrantes 1 e 2) ---
-            const upperCx = 320;
-            const upperCy = 292;
-            const upperRx = 196;
-            const upperRy = 188;
-            const upperPlacements = computeArchPlacements(UPPER_SPECS, upperRx, upperRy, 5.0, 4.0);
-
-            upperPlacements.forEach(({ spec, theta, normalDeg }) => {
-                // Quadrante 1: Superior Direito do paciente (lado ESQUERDO da tela -> x < 320)
-                const x1 = upperCx - upperRx * Math.sin(theta);
-                const y1 = upperCy - upperRy * Math.cos(theta);
-                createToothElement(10 + spec.pos, x1, y1, -normalDeg, spec);
-
-                // Quadrante 2: Superior Esquerdo do paciente (lado DIREITO da tela -> x > 320)
-                const x2 = upperCx + upperRx * Math.sin(theta);
-                const y2 = upperCy - upperRy * Math.cos(theta);
-                createToothElement(20 + spec.pos, x2, y2, normalDeg, spec);
-            });
-
-            // --- ARCADA INFERIOR (Quadrantes 4 e 3) ---
-            const lowerCx = 320;
-            const lowerCy = 408;
-            const lowerRx = 192;
-            const lowerRy = 186;
-            const lowerPlacements = computeArchPlacements(LOWER_SPECS, lowerRx, lowerRy, 5.0, 4.0);
-
-            lowerPlacements.forEach(({ spec, theta, normalDeg }) => {
-                // Quadrante 4: Inferior Direito do paciente (lado ESQUERDO da tela -> x < 320)
-                const x4 = lowerCx - lowerRx * Math.sin(theta);
-                const y4 = lowerCy + lowerRy * Math.cos(theta);
-                createToothElement(40 + spec.pos, x4, y4, 180 + normalDeg, spec);
-
-                // Quadrante 3: Inferior Esquerdo do paciente (lado DIREITO da tela -> x > 320)
-                const x3 = lowerCx + lowerRx * Math.sin(theta);
-                const y3 = lowerCy + lowerRy * Math.cos(theta);
-                createToothElement(30 + spec.pos, x3, y3, 180 - normalDeg, spec);
-            });
-        }
-
-        /**
-         * =========================================================================
-         * LÓGICA DO JOGO E ESTADO
-         * =========================================================================
-         */
-        const state = {
-            notation: 'fdi', // 'fdi' (11-48) | 'ada' (Universal #1-#32)
-            gameMode: 'find', // 'find' (clicar no dente) | 'identify' (modo invertido: digitar o número)
-            hits: 0,
-            misses: 0,
-            streak: 0,
-            bestStreaks: {
-                fdi_find: Number(localStorage.getItem('fdi_best_streak') || 0),
-                ada_find: Number(localStorage.getItem('ada_best_streak') || 0),
-                fdi_identify: Number(localStorage.getItem('fdi_identify_best_streak') || 0),
-                ada_identify: Number(localStorage.getItem('ada_identify_best_streak') || 0)
-            },
-            includeWisdom: true,
-            showGuides: true,
-            currentTarget: null,
-            isLocked: false,
-            nextTimeout: null
-        };
-
-        // Elementos de UI
-        const elAppTitle = document.getElementById('app-title');
-        const elTargetPrompt = document.getElementById('target-prompt');
-        const elFindPanel = document.getElementById('find-mode-panel');
-        const elIdentifyForm = document.getElementById('identify-form');
-        const elIdentifyPrompt = document.getElementById('identify-prompt');
-        const elToothInput = document.getElementById('tooth-input');
-        const btnSubmitAnswer = document.getElementById('btn-submit-answer');
-        const btnModeFdi = document.getElementById('mode-fdi');
-        const btnModeAda = document.getElementById('mode-ada');
-        const btnGameFind = document.getElementById('game-mode-find');
-        const btnGameIdentify = document.getElementById('game-mode-identify');
-        const elGuideQ1 = document.getElementById('guide-q1');
-        const elGuideQ2 = document.getElementById('guide-q2');
-        const elGuideQ3 = document.getElementById('guide-q3');
-        const elGuideQ4 = document.getElementById('guide-q4');
-        const elHits = document.getElementById('stat-hits');
-        const elMisses = document.getElementById('stat-misses');
-        const elStreak = document.getElementById('stat-streak');
-        const elBest = document.getElementById('stat-best');
-        const elAccuracy = document.getElementById('stat-accuracy');
-        const elTargetBadge = document.getElementById('target-badge');
-        const elFeedbackBox = document.getElementById('feedback-box');
-        const elGuidesLayer = document.getElementById('guides-layer');
-        const toggleWisdom = document.getElementById('toggle-wisdom');
-        const toggleGuides = document.getElementById('toggle-guides');
-        const btnReset = document.getElementById('btn-reset');
-
-        /**
-         * Converte o código canônico FDI (11–48) para o número Universal ADA (1–32).
-         * - Q1 (Sup. Dir., 18→11): 1 a 8
-         * - Q2 (Sup. Esq., 21→28): 9 a 16
-         * - Q3 (Inf. Esq., 38→31): 17 a 24
-         * - Q4 (Inf. Dir., 41→48): 25 a 32
-         */
-        function fdiToUniversal(fdi) {
-            const quadrant = Math.floor(fdi / 10);
-            const pos = fdi % 10;
-            switch (quadrant) {
-                case 1: return 9 - pos;
-                case 2: return 8 + pos;
-                case 3: return 25 - pos;
-                case 4: return 24 + pos;
-                default: return fdi;
-            }
-        }
-
-        /**
-         * Converte o número Universal ADA (1–32) de volta para o código canônico FDI (11–48).
-         */
-        function universalToFdi(num) {
-            if (!Number.isInteger(num) || num < 1 || num > 32) return null;
-            if (num <= 8) return 19 - num;   // Q1: 1→18 ... 8→11
-            if (num <= 16) return 12 + num;  // Q2: 9→21 ... 16→28
-            if (num <= 24) return 55 - num;  // Q3: 17→38 ... 24→31
-            return 16 + num;                 // Q4: 25→41 ... 32→48
-        }
-
-        /**
-         * Chaves de recorde em memória e no localStorage por combinação (sistema + modo).
-         */
-        function getBestStreakKey() {
-            return `${state.notation}_${state.gameMode}`;
-        }
-
-        function getBestStreakStorageKey() {
-            return state.gameMode === 'find'
-                ? `${state.notation}_best_streak`
-                : `${state.notation}_identify_best_streak`;
-        }
-
-        /**
-         * Atualiza os rótulos de acessibilidade dos dentes (oculta o código no modo invertido).
-         */
-        function syncTeethAriaLabels() {
-            document.querySelectorAll('.tooth-group').forEach((el) => {
-                const fdi = Number(el.getAttribute('data-fdi'));
-                if (state.gameMode === 'identify') {
-                    el.setAttribute('aria-label', 'Dente na arcada');
-                } else {
-                    el.setAttribute('aria-label', `Dente ${formatToothCode(fdi, state.notation)}`);
-                }
-            });
-        }
-
-        /**
-         * Formata o identificador do dente de acordo com o sistema de numeração ativo.
-         */
-        function formatToothCode(fdi, notation = state.notation) {
-            return notation === 'ada' ? `#${fdiToUniversal(fdi)}` : String(fdi);
-        }
-
-        /**
-         * Mapeia o código FDI (11–48) para o nome anatômico completo em português.
-         */
-        const TOOTH_NAMES = {
-            1: 'Incisivo central',
-            2: 'Incisivo lateral',
-            3: 'Canino',
-            4: 'Primeiro pré-molar',
-            5: 'Segundo pré-molar',
-            6: 'Primeiro molar',
-            7: 'Segundo molar',
-            8: 'Terceiro molar (siso)'
-        };
-
-        const QUADRANT_NAMES = {
-            1: 'superior direito',
-            2: 'superior esquerdo',
-            3: 'inferior esquerdo',
-            4: 'inferior direito'
-        };
-
-        function getFullToothName(fdi) {
-            const quadrant = Math.floor(fdi / 10);
-            const pos = fdi % 10;
-            const toothName = TOOTH_NAMES[pos] || 'Dente';
-            const quadName = QUADRANT_NAMES[quadrant] || '';
-            return quadName ? `${toothName} ${quadName}` : toothName;
-        }
-
-        /**
-         * Atualiza os indicadores numéricos do placar na interface.
-         */
-        function updateStatsUI() {
-            elHits.textContent = state.hits;
-            elMisses.textContent = state.misses;
-            elStreak.textContent = state.streak;
-            elBest.textContent = state.bestStreaks[getBestStreakKey()];
-
-            const total = state.hits + state.misses;
-            if (total === 0) {
-                elAccuracy.textContent = '—';
-            } else {
-                const pct = Math.round((state.hits / total) * 100);
-                elAccuracy.textContent = `${pct}%`;
-            }
-        }
-
-        /**
-         * Atualiza o texto e placeholder do painel de entrada conforme o sistema ativo.
-         */
-        function updateIdentifyPromptUI() {
-            const isAda = state.notation === 'ada';
-            elIdentifyPrompt.textContent = isAda
-                ? 'Qual é o dente brilhando (Universal ADA)?'
-                : 'Qual é o dente brilhando (FDI)?';
-            elToothInput.placeholder = isAda ? 'Ex: 14' : 'Ex: 16';
-        }
-
-        /**
-         * Alterna entre o sistema FDI e o sistema Universal ADA, atualizando rótulos,
-         * guias visuais, acessibilidade dos dentes e placar de recorde.
-         */
-        function setNotationMode(mode) {
-            if (mode !== 'fdi' && mode !== 'ada') return;
-            state.notation = mode;
-
-            const isAda = mode === 'ada';
-
-            // Atualiza estilo dos botões do seletor
-            const activeClasses = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-sky-500 text-slate-950 shadow';
-            const inactiveClasses = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-400 hover:text-slate-200';
-
-            btnModeFdi.className = isAda ? inactiveClasses : activeClasses;
-            btnModeAda.className = isAda ? activeClasses : inactiveClasses;
-            btnModeFdi.setAttribute('aria-selected', String(!isAda));
-            btnModeAda.setAttribute('aria-selected', String(isAda));
-
-            // Atualiza título, prompts e guias dos quadrantes
-            elAppTitle.textContent = isAda
-                ? 'Treino Universal ADA — Dentição Permanente'
-                : 'Treino FDI — Dentição Permanente';
-            elTargetPrompt.textContent = isAda
-                ? 'Encontre o dente (Universal ADA):'
-                : 'Encontre o dente (FDI):';
-            updateIdentifyPromptUI();
-
-            elGuideQ1.textContent = isAda ? '#1–#8 (Sup. Dir.)' : 'Q1 (Sup. Dir.)';
-            elGuideQ2.textContent = isAda ? '#9–#16 (Sup. Esq.)' : 'Q2 (Sup. Esq.)';
-            elGuideQ3.textContent = isAda ? '#17–#24 (Inf. Esq.)' : 'Q3 (Inf. Esq.)';
-            elGuideQ4.textContent = isAda ? '#25–#32 (Inf. Dir.)' : 'Q4 (Inf. Dir.)';
-
-            syncTeethAriaLabels();
-
-            // Reinicia a sequência atual ao trocar de modo e carrega o recorde correspondente
-            state.hits = 0;
-            state.misses = 0;
-            state.streak = 0;
-            updateStatsUI();
-            pickNextTarget();
-        }
-
-        /**
-         * Alterna entre o modo clássico ("Clicar no dente") e o modo invertido ("Digitar o número").
-         */
-        function setGameMode(mode) {
-            if (mode !== 'find' && mode !== 'identify') return;
-            state.gameMode = mode;
-
-            const isIdentify = mode === 'identify';
-            const activeClasses = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-emerald-500 text-slate-950 shadow';
-            const inactiveClasses = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-400 hover:text-slate-200';
-
-            btnGameFind.className = isIdentify ? inactiveClasses : activeClasses;
-            btnGameIdentify.className = isIdentify ? activeClasses : inactiveClasses;
-            btnGameFind.setAttribute('aria-selected', String(!isIdentify));
-            btnGameIdentify.setAttribute('aria-selected', String(isIdentify));
-
-            // Alterna painéis de pergunta
-            elFindPanel.classList.toggle('hidden', isIdentify);
-            elFindPanel.classList.toggle('flex', !isIdentify);
-            elIdentifyForm.classList.toggle('hidden', !isIdentify);
-            elIdentifyForm.classList.toggle('flex', isIdentify);
-
-            updateIdentifyPromptUI();
-            syncTeethAriaLabels();
-
-            // Reinicia a sessão ao trocar de modo e carrega o recorde correspondente
-            state.hits = 0;
-            state.misses = 0;
-            state.streak = 0;
-            updateStatsUI();
-            pickNextTarget();
-        }
-
-        /**
-         * Limpa classes visuais de feedback de todos os dentes.
-         */
-        function clearToothFeedback() {
-            document.querySelectorAll('.tooth-group').forEach((el) => {
-                el.classList.remove('tooth-correct', 'tooth-wrong', 'tooth-reveal', 'tooth-locked', 'tooth-prompt');
-            });
-        }
-
-        /**
-         * Retorna a lista de códigos FDI disponíveis conforme a opção de sisos.
-         */
-        function getAvailableTeeth() {
-            const maxPos = state.includeWisdom ? 8 : 7;
-            const teeth = [];
-            for (const q of [1, 2, 3, 4]) {
-                for (let p = 1; p <= maxPos; p++) {
-                    teeth.push(q * 10 + p);
-                }
-            }
-            return teeth;
-        }
-
-        /**
-         * Atualiza a visibilidade e interatividade dos terceiros molares (sisos).
-         */
-        function updateWisdomTeethUI() {
-            [18, 28, 38, 48].forEach((fdi) => {
-                const el = document.getElementById(`tooth-${fdi}`);
-                if (!el) return;
-                el.classList.toggle('tooth-disabled', !state.includeWisdom);
-                el.setAttribute('tabindex', state.includeWisdom ? '0' : '-1');
-                el.setAttribute('aria-disabled', String(!state.includeWisdom));
-            });
-        }
-
-        /**
-         * Sorteia o próximo dente alvo evitando repetição imediata.
-         */
-        function pickNextTarget() {
-            if (state.nextTimeout) {
-                clearTimeout(state.nextTimeout);
-                state.nextTimeout = null;
-            }
-            state.isLocked = false;
-            clearToothFeedback();
-
-            const pool = getAvailableTeeth();
-            let candidates = pool;
-            if (pool.length > 1 && state.currentTarget !== null) {
-                candidates = pool.filter((fdi) => fdi !== state.currentTarget);
-            }
-            const next = candidates[Math.floor(Math.random() * candidates.length)];
-
-            state.currentTarget = next;
-
-            // Reseta a caixa de feedback para o estado neutro
-            elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-slate-800/50 text-slate-400 border border-slate-800';
-
-            if (state.gameMode === 'identify') {
-                // No modo invertido: trava cliques nos dentes e faz o dente alvo brilhar
-                document.querySelectorAll('.tooth-group').forEach((el) => {
-                    el.classList.add('tooth-locked');
-                });
-                const targetEl = document.getElementById(`tooth-${next}`);
-                if (targetEl) targetEl.classList.add('tooth-prompt');
-
-                elToothInput.value = '';
-                elToothInput.disabled = false;
-                btnSubmitAnswer.disabled = false;
-                elToothInput.className = 'w-28 sm:w-32 px-3 py-1.5 rounded-xl bg-slate-950/90 border-2 border-sky-400/70 text-sky-200 placeholder-slate-500 text-2xl sm:text-3xl font-extrabold text-center tracking-tight shadow-inner focus:outline-none focus:border-sky-300 transition-colors';
-
-                const hintRange = state.notation === 'ada' ? '1 a 32' : 'FDI (11–48)';
-                elFeedbackBox.textContent = `Digite o número ${hintRange} do dente brilhando em azul e confirme.`;
-
-                // Foca automaticamente apenas em dispositivos com mouse para não cobrir a boca no celular
-                if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
-                    elToothInput.focus();
-                }
-            } else {
-                elTargetBadge.textContent = formatToothCode(next);
-                elFeedbackBox.textContent = 'Clique no dente correspondente na arcada abaixo.';
-            }
-        }
-
-        /**
-         * Processa o clique do usuário em um dente (apenas no modo "Clicar no dente").
-         */
-        function handleToothClick(clickedFdi) {
-            if (state.gameMode !== 'find' || state.isLocked || state.currentTarget === null) return;
-            if (!state.includeWisdom && clickedFdi % 10 === 8) return;
-
-            state.isLocked = true;
-            document.querySelectorAll('.tooth-group').forEach((el) => {
-                el.classList.add('tooth-locked');
-            });
-
-            const targetFdi = state.currentTarget;
-            const clickedEl = document.getElementById(`tooth-${clickedFdi}`);
-            const targetEl = document.getElementById(`tooth-${targetFdi}`);
-            const targetLabel = formatToothCode(targetFdi);
-            const clickedLabel = formatToothCode(clickedFdi);
-
-            if (clickedFdi === targetFdi) {
-                // ACERTO
-                state.hits++;
-                state.streak++;
-                const bestKey = getBestStreakKey();
-                if (state.streak > state.bestStreaks[bestKey]) {
-                    state.bestStreaks[bestKey] = state.streak;
-                    localStorage.setItem(getBestStreakStorageKey(), String(state.streak));
-                }
-
-                if (clickedEl) clickedEl.classList.add('tooth-correct');
-
-                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
-                elFeedbackBox.textContent = `Correto! ${targetLabel} — ${getFullToothName(targetFdi)}`;
-
-                updateStatsUI();
-
-                state.nextTimeout = setTimeout(() => {
-                    pickNextTarget();
-                }, 1050);
-            } else {
-                // ERRO
-                state.misses++;
-                state.streak = 0;
-
-                if (clickedEl) clickedEl.classList.add('tooth-wrong');
-                if (targetEl) targetEl.classList.add('tooth-reveal');
-
-                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-rose-500/15 text-rose-200 border border-rose-500/40 cursor-pointer';
-                elFeedbackBox.innerHTML = `<span>Ops! Você clicou no <strong>${clickedLabel}</strong> (${getFullToothName(clickedFdi)}). O <strong>${targetLabel}</strong> (${getFullToothName(targetFdi)}) está destacado em verde.</span>`;
-
-                updateStatsUI();
-
-                state.nextTimeout = setTimeout(() => {
-                    pickNextTarget();
-                }, 2300);
-            }
-        }
-
-        /**
-         * Processa o envio do número digitado no modo invertido ("Digitar o número").
-         */
-        function handleIdentifySubmit(e) {
-            e.preventDefault();
-            if (state.gameMode !== 'identify' || state.currentTarget === null) return;
-
-            // Se estiver aguardando transição após acerto/erro, avança imediatamente
-            if (state.isLocked) {
-                pickNextTarget();
-                return;
-            }
-
-            const raw = elToothInput.value.trim().replace(/^#/, '');
-            const example = state.notation === 'ada' ? '14' : '16';
-
-            if (!raw || !/^\d+$/.test(raw)) {
-                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-amber-500/15 text-amber-200 border border-amber-500/40';
-                elFeedbackBox.textContent = `Digite apenas números (ex: ${example}).`;
-                elToothInput.focus();
-                return;
-            }
-
-            const parsedNum = Number(raw);
-            const typedFdi = state.notation === 'ada' ? universalToFdi(parsedNum) : parsedNum;
-            const allValidTeeth = [];
-            for (const q of [1, 2, 3, 4]) {
-                for (let p = 1; p <= 8; p++) allValidTeeth.push(q * 10 + p);
-            }
-
-            if (typedFdi === null || !allValidTeeth.includes(typedFdi)) {
-                const validHint = state.notation === 'ada' ? '1 a 32' : '11–18, 21–28, 31–38 ou 41–48';
-                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-amber-500/15 text-amber-200 border border-amber-500/40';
-                elFeedbackBox.textContent = `Número inválido para ${state.notation === 'ada' ? 'Universal ADA' : 'FDI'}. Use ${validHint}.`;
-                elToothInput.select();
-                return;
-            }
-
-            if (!state.includeWisdom && typedFdi % 10 === 8) {
-                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-amber-500/15 text-amber-200 border border-amber-500/40';
-                elFeedbackBox.textContent = 'Os sisos estão desativados nesta sessão. Digite outro dente ou ative "Incluir Sisos".';
-                elToothInput.select();
-                return;
-            }
-
-            // Bloqueia rodada e avalia resposta
-            state.isLocked = true;
-            elToothInput.disabled = true;
-            btnSubmitAnswer.disabled = true;
-
-            const targetFdi = state.currentTarget;
-            const targetEl = document.getElementById(`tooth-${targetFdi}`);
-            const typedEl = document.getElementById(`tooth-${typedFdi}`);
-            const targetLabel = formatToothCode(targetFdi);
-            const typedLabel = formatToothCode(typedFdi);
-
-            if (targetEl) targetEl.classList.remove('tooth-prompt');
-
-            if (typedFdi === targetFdi) {
-                // ACERTO
-                state.hits++;
-                state.streak++;
-                const bestKey = getBestStreakKey();
-                if (state.streak > state.bestStreaks[bestKey]) {
-                    state.bestStreaks[bestKey] = state.streak;
-                    localStorage.setItem(getBestStreakStorageKey(), String(state.streak));
-                }
-
-                if (targetEl) targetEl.classList.add('tooth-correct');
-                elToothInput.className = 'w-28 sm:w-32 px-3 py-1.5 rounded-xl bg-emerald-950/50 border-2 border-emerald-400 text-emerald-300 text-2xl sm:text-3xl font-extrabold text-center tracking-tight shadow-inner focus:outline-none transition-colors';
-
-                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 cursor-pointer';
-                elFeedbackBox.textContent = `Correto! ${targetLabel} — ${getFullToothName(targetFdi)}`;
-
-                updateStatsUI();
-
-                state.nextTimeout = setTimeout(() => {
-                    pickNextTarget();
-                }, 1100);
-            } else {
-                // ERRO: mostra em vermelho o número digitado e pulsa em verde o dente correto
-                state.misses++;
-                state.streak = 0;
-
-                if (typedEl) typedEl.classList.add('tooth-wrong');
-                if (targetEl) targetEl.classList.add('tooth-reveal');
-                elToothInput.className = 'w-28 sm:w-32 px-3 py-1.5 rounded-xl bg-rose-950/50 border-2 border-rose-400 text-rose-300 text-2xl sm:text-3xl font-extrabold text-center tracking-tight shadow-inner focus:outline-none transition-colors';
-
-                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-rose-500/15 text-rose-200 border border-rose-500/40 cursor-pointer';
-                elFeedbackBox.innerHTML = `<span>Ops! Você digitou <strong>${typedLabel}</strong> (${getFullToothName(typedFdi)}, em vermelho). O dente destacado era o <strong>${targetLabel}</strong> (${getFullToothName(targetFdi)}).</span>`;
-
-                updateStatsUI();
-
-                state.nextTimeout = setTimeout(() => {
-                    pickNextTarget();
-                }, 2600);
-            }
-        }
-
-        /**
-         * Reinicia o placar da sessão atual e sorteia um novo dente.
-         */
-        function resetGame() {
-            state.hits = 0;
-            state.misses = 0;
-            state.streak = 0;
-            updateStatsUI();
-            pickNextTarget();
-        }
-
-        // Eventos dos controles
-        btnModeFdi.addEventListener('click', () => {
-            if (state.notation !== 'fdi') setNotationMode('fdi');
-        });
-
-        btnModeAda.addEventListener('click', () => {
-            if (state.notation !== 'ada') setNotationMode('ada');
-        });
-
-        btnGameFind.addEventListener('click', () => {
-            if (state.gameMode !== 'find') setGameMode('find');
-        });
-
-        btnGameIdentify.addEventListener('click', () => {
-            if (state.gameMode !== 'identify') setGameMode('identify');
-        });
-
-        elIdentifyForm.addEventListener('submit', handleIdentifySubmit);
-
-        // Restringe a digitação a números e opcionalmente "#"
-        elToothInput.addEventListener('input', (e) => {
-            const cleaned = e.target.value.replace(/[^\d#]/g, '');
-            if (e.target.value !== cleaned) e.target.value = cleaned;
-        });
-
-        // Permite pressionar Enter para avançar imediatamente após erro/acerto no modo invertido
-        document.addEventListener('keydown', (e) => {
-            if (
-                e.key === 'Enter' &&
-                state.gameMode === 'identify' &&
-                state.isLocked &&
-                (!document.activeElement || document.activeElement.tagName !== 'BUTTON')
-            ) {
-                e.preventDefault();
-                pickNextTarget();
-            }
-        });
-
-        toggleWisdom.addEventListener('change', (e) => {
-            state.includeWisdom = e.target.checked;
-            updateWisdomTeethUI();
-            // Se o dente atual for um siso e os sisos foram desativados, sorteia outro
-            if (!state.includeWisdom && state.currentTarget % 10 === 8) {
-                pickNextTarget();
-            }
-        });
-
-        toggleGuides.addEventListener('change', (e) => {
-            state.showGuides = e.target.checked;
-            elGuidesLayer.classList.toggle('guides-hidden', !state.showGuides);
-        });
-
-        btnReset.addEventListener('click', resetGame);
-
-        // Permite clicar na mensagem de feedback para avançar imediatamente após um erro
-        elFeedbackBox.addEventListener('click', () => {
-            if (state.isLocked) {
-                pickNextTarget();
-            }
-        });
-
-        // Inicialização do jogo
-        renderTeeth();
-        updateWisdomTeethUI();
-        elGuidesLayer.classList.toggle('guides-hidden', !state.showGuides);
-        updateStatsUI();
-        pickNextTarget();
-    </script>
+    selectGame(location.hash.replace("#", ""), false);
+  </script>
 </body>
 </html>

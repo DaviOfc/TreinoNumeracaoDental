@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treino de Terços — FDI 11 (Face Vestibular)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Células da grade de terços sobre o FDI 11.
+           Posicionadas via x/y/width/height puros (sem transform), evitando glitches visuais no hover. */
+        .quad-cell {
+            cursor: pointer;
+            transition: fill 0.16s ease, stroke 0.16s ease, stroke-width 0.16s ease, opacity 0.25s ease;
+            fill: rgba(148, 163, 184, 0.035);
+            stroke: rgba(148, 163, 184, 0.34);
+            stroke-width: 1.3;
+        }
+
+        .quad-cell:hover:not(.quad-disabled):not(.quad-locked) {
+            fill: rgba(56, 189, 248, 0.22);
+            stroke: #38bdf8;
+            stroke-width: 2.6;
+        }
+
+        .quad-cell:focus-visible {
+            outline: none;
+            stroke: #7dd3fc;
+            stroke-width: 2.8;
+            fill: rgba(56, 189, 248, 0.2);
+        }
+
+        .quad-disabled {
+            opacity: 0.14;
+            fill: rgba(15, 23, 42, 0.55);
+            stroke: rgba(100, 116, 139, 0.22);
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .quad-locked {
+            cursor: default;
+        }
+
+        /* Estados de feedback nas células (semitransparentes para manter a anatomia do 11 visível) */
+        .quad-correct {
+            fill: rgba(34, 197, 94, 0.42) !important;
+            stroke: #4ade80 !important;
+            stroke-width: 3.2 !important;
+        }
+
+        .quad-wrong {
+            fill: rgba(239, 68, 68, 0.42) !important;
+            stroke: #f87171 !important;
+            stroke-width: 3.2 !important;
+        }
+
+        @keyframes pulseReveal {
+            0%, 100% {
+                fill: rgba(34, 197, 94, 0.28);
+                stroke: #4ade80;
+                stroke-width: 2.8;
+            }
+            50% {
+                fill: rgba(74, 222, 128, 0.58);
+                stroke: #bbf7d0;
+                stroke-width: 3.8;
+            }
+        }
+
+        .quad-reveal {
+            animation: pulseReveal 0.7s ease-in-out infinite;
+        }
+
+        /* Destaque azul pulsante no modo invertido ("Identificar região") */
+        @keyframes pulsePrompt {
+            0%, 100% {
+                fill: rgba(56, 189, 248, 0.28);
+                stroke: #7dd3fc;
+                stroke-width: 2.8;
+            }
+            50% {
+                fill: rgba(56, 189, 248, 0.56);
+                stroke: #e0f2fe;
+                stroke-width: 3.8;
+            }
+        }
+
+        .quad-prompt {
+            animation: pulsePrompt 1.1s ease-in-out infinite;
+        }
+
+        /* Camadas de guias opcionais */
+        .guides-layer {
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+        }
+        .guides-hidden {
+            opacity: 0;
+        }
+
+        /* Switch customizado idêntico ao jogo anterior */
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #0ea5e9;
+        }
+        .toggle-checkbox:checked + .toggle-label .toggle-dot {
+            transform: translateX(1.25rem);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-5 select-none">
+
+    <!-- Container Principal -->
+    <main class="w-full max-w-4xl flex flex-col gap-3 sm:gap-4">
+
+        <!-- Cabeçalho e Placar Compacto -->
+        <header class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
+                    <!-- Ícone SVG de Incisivo dividido em terços -->
+                    <svg class="w-6 h-6 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 21L10 3h4l2 18c-1.5.5-6.5.5-8 0z"/>
+                        <path d="M8.7 15h6.6M9.3 9h5.4M12 3v18"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-100 leading-tight">Treino de Terços — FDI 11 (Face Vestibular)</h1>
+                    <p class="text-xs text-slate-400">Incisivo Central Superior Direito • Visão clínica frontal</p>
+                </div>
+            </div>
+
+            <!-- Placar -->
+            <div class="grid grid-cols-5 gap-1.5 sm:gap-2 text-center">
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Acertos</div>
+                    <div id="stat-hits" class="text-sm sm:text-base font-bold text-emerald-400">0</div>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Erros</div>
+                    <div id="stat-misses" class="text-sm sm:text-base font-bold text-rose-400">0</div>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Seq.</div>
+                    <div id="stat-streak" class="text-sm sm:text-base font-bold text-amber-400">0</div>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Recorde</div>
+                    <div id="stat-best" class="text-sm sm:text-base font-bold text-sky-400">0</div>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Precisão</div>
+                    <div id="stat-accuracy" class="text-sm sm:text-base font-bold text-slate-200">—</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Painel da Pergunta e Feedback -->
+        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col items-center justify-center text-center relative overflow-hidden">
+            <!-- Seletores de Escopo (18 / 9) e Modo de Jogo -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
+                <!-- Escopo: Coroa + Raiz (18) ou Só Coroa (9) -->
+                <div class="inline-flex items-center p-1 rounded-xl bg-slate-950/80 border border-slate-800" role="tablist" aria-label="Abrangência da divisão">
+                    <button id="scope-full" type="button" role="tab" aria-selected="true"
+                            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-sky-500 text-slate-950 shadow">
+                        Coroa + Raiz (18)
+                    </button>
+                    <button id="scope-crown" type="button" role="tab" aria-selected="false"
+                            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-400 hover:text-slate-200">
+                        Só Coroa (9)
+                    </button>
+                </div>
+
+                <!-- Modo de Jogo: Clicar na região ou Identificar região -->
+                <div class="inline-flex items-center p-1 rounded-xl bg-slate-950/80 border border-slate-800" role="tablist" aria-label="Modo de jogo">
+                    <button id="game-mode-find" type="button" role="tab" aria-selected="true"
+                            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-emerald-500 text-slate-950 shadow">
+                        Clicar na região
+                    </button>
+                    <button id="game-mode-identify" type="button" role="tab" aria-selected="false"
+                            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-400 hover:text-slate-200">
+                        Identificar região
+                    </button>
+                </div>
+            </div>
+
+            <!-- Painel do Modo Clássico (Recebe o nome da região e clica no quadrante) -->
+            <div id="find-mode-panel" class="flex flex-col items-center justify-center gap-2 w-full">
+                <span class="text-xs sm:text-sm font-medium text-slate-400">Clique no quadrante correspondente:</span>
+                <div id="target-badge" class="w-full max-w-xl px-4 py-2.5 rounded-xl bg-sky-500/15 border-2 border-sky-400/60 text-sky-200 text-base sm:text-xl font-extrabold tracking-tight shadow-inner leading-snug">
+                    Carregando...
+                </div>
+            </div>
+
+            <!-- Painel do Modo Invertido (Quadrante brilha e usuário monta a descrição) -->
+            <div id="identify-panel" class="hidden flex-col items-center justify-center gap-2.5 w-full max-w-2xl">
+                <span class="text-xs sm:text-sm font-medium text-slate-300">Monte o nome da região destacada em azul no dente 11:</span>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full text-left">
+                    <!-- 1. Porção mésio-distal -->
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2 flex flex-col gap-1.5">
+                        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold text-center">1. Porção</span>
+                        <div class="grid grid-cols-3 gap-1" id="pick-col-group">
+                            <button type="button" data-pick-col="distal" class="pick-btn px-1.5 py-2 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:border-sky-400/60 transition-all cursor-pointer">Distal</button>
+                            <button type="button" data-pick-col="medio" class="pick-btn px-1.5 py-2 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:border-sky-400/60 transition-all cursor-pointer">Média</button>
+                            <button type="button" data-pick-col="mesial" class="pick-btn px-1.5 py-2 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:border-sky-400/60 transition-all cursor-pointer">Mesial</button>
+                        </div>
+                    </div>
+
+                    <!-- 2. Terço vertical -->
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2 flex flex-col gap-1.5">
+                        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold text-center">2. Terço</span>
+                        <div class="grid grid-cols-2 gap-1" id="pick-third-group">
+                            <button type="button" data-pick-third="apical" class="pick-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:border-sky-400/60 transition-all cursor-pointer">Apical</button>
+                            <button type="button" data-pick-third="cervical" class="pick-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:border-sky-400/60 transition-all cursor-pointer">Cervical</button>
+                            <button type="button" data-pick-third="medio" class="pick-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:border-sky-400/60 transition-all cursor-pointer">Médio</button>
+                            <button type="button" data-pick-third="incisal" class="pick-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:border-sky-400/60 transition-all cursor-pointer">Incisal</button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Estrutura anatômica -->
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2 flex flex-col gap-1.5">
+                        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold text-center">3. Estrutura</span>
+                        <div class="grid grid-cols-2 gap-1 h-full items-center" id="pick-part-group">
+                            <button type="button" data-pick-part="raiz" class="pick-btn px-2 py-2 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:border-sky-400/60 transition-all cursor-pointer">Raiz</button>
+                            <button type="button" data-pick-part="coroa" class="pick-btn px-2 py-2 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:border-sky-400/60 transition-all cursor-pointer">Coroa</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pré-visualização da resposta montada + Botão Confirmar -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-2 w-full">
+                    <div id="identify-preview" class="flex-1 w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-xs sm:text-sm font-semibold text-slate-400 text-center min-h-[2.4rem] flex items-center justify-center">
+                        Selecione Porção, Terço e Estrutura
+                    </div>
+                    <button id="btn-submit-identify" type="button"
+                            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 text-xs sm:text-sm font-bold shadow transition-all cursor-pointer shrink-0">
+                        Confirmar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra de Feedback Dinâmico -->
+            <div id="feedback-box" class="mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-slate-800/50 text-slate-400 border border-slate-800">
+                Observe a face vestibular do FDI 11 e clique no quadrante certo.
+            </div>
+        </section>
+
+        <!-- Área Principal: Dente FDI 11 em Face Vestibular atrás dos 18 Quadrantes -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-2 sm:p-4 shadow-2xl flex flex-col items-center justify-center relative">
+            <div class="w-full max-w-[560px] max-h-[62vh] aspect-[700/650] relative flex items-center justify-center">
+                <svg id="tooth-svg" viewBox="0 0 700 650" class="w-full h-full max-h-[62vh] overflow-visible" aria-label="Face vestibular do dente FDI 11 com grade de 18 subdivisões em terços">
+                    <defs>
+                        <!-- Gradiente da Raiz (Cemento / Dentina amarelada suave) -->
+                        <linearGradient id="rootGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#b89867"/>
+                            <stop offset="28%" stop-color="#e3cfa4"/>
+                            <stop offset="56%" stop-color="#ebd9b4"/>
+                            <stop offset="82%" stop-color="#d2b580"/>
+                            <stop offset="100%" stop-color="#a88857"/>
+                        </linearGradient>
+
+                        <!-- Escurecimento longitudinal suave em direção ao ápice -->
+                        <linearGradient id="rootShadeY" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#8c6d3f" stop-opacity="0.32"/>
+                            <stop offset="45%" stop-color="#8c6d3f" stop-opacity="0.02"/>
+                            <stop offset="85%" stop-color="#75562c" stop-opacity="0.08"/>
+                            <stop offset="100%" stop-color="#5c411d" stop-opacity="0.35"/>
+                        </linearGradient>
+
+                        <!-- Gradiente da Coroa (Esmalte marfim translúcido — face vestibular convexa) -->
+                        <linearGradient id="crownGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#cdc3ab"/>
+                            <stop offset="18%" stop-color="#ede6d6"/>
+                            <stop offset="48%" stop-color="#ffffff"/>
+                            <stop offset="76%" stop-color="#f5f0e3"/>
+                            <stop offset="100%" stop-color="#c9bfa6"/>
+                        </linearGradient>
+
+                        <!-- Halo cervical quente e leve translucidez incisal -->
+                        <linearGradient id="crownShadeY" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#cbb282" stop-opacity="0.36"/>
+                            <stop offset="28%" stop-color="#ffffff" stop-opacity="0.08"/>
+                            <stop offset="78%" stop-color="#e2e8f0" stop-opacity="0.06"/>
+                            <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0.38"/>
+                        </linearGradient>
+
+                        <!-- Sombra suave por trás do dente para destacá-lo do fundo escuro -->
+                        <filter id="toothDropShadow" x="-15%" y="-10%" width="130%" height="125%">
+                            <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000000" flood-opacity="0.65"/>
+                        </filter>
+
+                        <!-- Fundo radial discreto atrás do dente -->
+                        <radialGradient id="stageAura" cx="50%" cy="52%" r="48%">
+                            <stop offset="0%" stop-color="#1e293b" stop-opacity="0.72"/>
+                            <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+                        </radialGradient>
+
+                        <!-- Recorte da coroa para manter detalhes de esmalte perfeitamente dentro do contorno -->
+                        <clipPath id="crownClip">
+                            <path d="M 268,354
+                                     C 288,325 322,318 352,320
+                                     C 390,322 418,334 436,358
+                                     C 448,402 462,455 464,515
+                                     C 464,548 463,568 456,576
+                                     C 452,580 444,582 432,582
+                                     L 390,581
+                                     Q 352,582 315,579
+                                     Q 290,578 274,575
+                                     C 250,570 238,546 236,506
+                                     C 235,456 246,396 268,354 Z"/>
+                        </clipPath>
+                    </defs>
+
+                    <!-- Aura de fundo centralizada atrás do dente -->
+                    <ellipse cx="350" cy="330" rx="235" ry="290" fill="url(#stageAura)"/>
+
+                    <!-- =========================================================
+                         1. ILUSTRAÇÃO ANATÔMICA DO DENTE FDI 11 (ATRÁS DOS QUADRANTES)
+                         Visão clínica frontal da face vestibular:
+                         - Esquerda da tela = DISTAL (voltada ao dente 12; ângulo arredondado; raiz levemente inclinada para distal)
+                         - Direita da tela  = MESIAL (voltada à linha média / dente 21; ângulo mais reto ~90°)
+                         - Cima             = ÁPICE DA RAIZ
+                         - Baixo            = BORDA INCISAL DA COROA
+                         ========================================================= -->
+                    <g id="fdi11-anatomy" filter="url(#toothDropShadow)">
+                        <!-- Raiz (unirradicular, cônica, com discreta inclinação apical para distal / esquerda) -->
+                        <path id="fdi11-root"
+                              d="M 268,365
+                                 C 266,285 270,210 282,148
+                                 C 294,92 310,60 331,60
+                                 C 352,60 374,90 392,146
+                                 C 412,208 428,280 436,365 Z"
+                              fill="url(#rootGrad)" stroke="#9a7a4b" stroke-width="1.8"/>
+
+                        <!-- Sombreado volumétrico vertical da raiz -->
+                        <path d="M 268,365
+                                 C 266,285 270,210 282,148
+                                 C 294,92 310,60 331,60
+                                 C 352,60 374,90 392,146
+                                 C 412,208 428,280 436,365 Z"
+                              fill="url(#rootShadeY)" pointer-events="none"/>
+
+                        <!-- Leve depressão/sulco radicular mesial/distal para profundidade 3D -->
+                        <path d="M 335,88 Q 328,215 338,325"
+                              fill="none" stroke="rgba(255,248,230,0.38)" stroke-width="14" stroke-linecap="round"/>
+
+                        <!-- Coroa (Face vestibular com borda mesial mais reta, ângulo mésio-incisal reto
+                             e ângulo disto-incisal mais arredondado; JCE convexa para a raiz) -->
+                        <path id="fdi11-crown"
+                              d="M 268,354
+                                 C 288,325 322,318 352,320
+                                 C 390,322 418,334 436,358
+                                 C 448,402 462,455 464,515
+                                 C 464,548 463,568 456,576
+                                 C 452,580 444,582 432,582
+                                 L 390,581
+                                 Q 352,582 315,579
+                                 Q 290,578 274,575
+                                 C 250,570 238,546 236,506
+                                 C 235,456 246,396 268,354 Z"
+                              fill="url(#crownGrad)" stroke="#aea38c" stroke-width="1.8"/>
+
+                        <!-- Detalhes de anatomia vestibular recortados dentro da coroa -->
+                        <g clip-path="url(#crownClip)" pointer-events="none">
+                            <!-- Sombreado cervical quente + leve translucidez azulada na borda incisal -->
+                            <rect x="230" y="316" width="240" height="272" fill="url(#crownShadeY)"/>
+
+                            <!-- Brilho vertical sutil na convexidade vestibular -->
+                            <ellipse cx="348" cy="442" rx="46" ry="86" fill="rgba(255,255,255,0.42)"/>
+
+                            <!-- Dois sulcos de desenvolvimento verticais sutis (3 lóbulos: distal, médio, mesial) -->
+                            <path d="M 308,392 Q 302,482 308,574" fill="none" stroke="rgba(166,154,129,0.34)" stroke-width="4" stroke-linecap="round"/>
+                            <path d="M 390,392 Q 396,482 392,576" fill="none" stroke="rgba(166,154,129,0.32)" stroke-width="4" stroke-linecap="round"/>
+
+                            <!-- Periquimácias sutis (linhas horizontais de crescimento no terço cervical) -->
+                            <path d="M 258,382 Q 345,356 444,386" fill="none" stroke="rgba(176,162,135,0.36)" stroke-width="1.2"/>
+                            <path d="M 250,401 Q 346,376 450,405" fill="none" stroke="rgba(176,162,135,0.28)" stroke-width="1.1"/>
+                            <path d="M 244,420 Q 346,396 454,424" fill="none" stroke="rgba(176,162,135,0.2)" stroke-width="1"/>
+
+                            <!-- Halo opalescente sutil próximo à borda incisal -->
+                            <path d="M 234,552 Q 350,564 468,554 L 468,590 L 234,590 Z" fill="rgba(148,163,184,0.16)"/>
+                            <path d="M 256,570 Q 352,577 454,574" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- Linha Cervical (Junção Amelocementária — JCE) bem definida para referência -->
+                        <path d="M 268,354
+                                 C 288,325 322,318 352,320
+                                 C 390,322 418,334 436,358"
+                              fill="none" stroke="#9e8762" stroke-width="2.1" stroke-linecap="round" opacity="0.85"/>
+                    </g>
+
+                    <!-- =========================================================
+                         2. GRADE DOS 18 QUADRANTES INTERATIVOS (gerada via JS)
+                         Bounding box exatamente tangente ao FDI 11:
+                         x = 236..464 (3 colunas de 76px)
+                         y = 60..342  (Raiz: 3 linhas de 94px)
+                         y = 342..582 (Coroa: 3 linhas de 80px)
+                         ========================================================= -->
+                    <g id="grid-layer"></g>
+
+                    <!-- Linha divisória principal entre Raiz e Coroa (destacada sobre a grade) -->
+                    <line x1="226" y1="342" x2="474" y2="342" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4" opacity="0.8" pointer-events="none"/>
+
+                    <!-- =========================================================
+                         3. GUIAS DE ORIENTAÇÃO CLÍNICA (toggle "Mostrar Guias")
+                         ========================================================= -->
+                    <g id="guides-layer" class="guides-layer">
+                        <!-- Borda superior: referência de colunas (Distal / Médio / Mesial) -->
+                        <text x="274" y="42" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="700" letter-spacing="0.06em">DISTAL</text>
+                        <text x="350" y="42" text-anchor="middle" fill="#94a3b8" font-size="11.5" font-weight="600" letter-spacing="0.05em">MÉDIO</text>
+                        <text x="426" y="42" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700" letter-spacing="0.06em">MESIAL</text>
+
+                        <!-- Subtítulos orientativos (lado do dente vizinho 12 e linha média) -->
+                        <text x="274" y="24" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="500">← lado do 12</text>
+                        <text x="426" y="24" text-anchor="middle" fill="#38bdf8" font-size="9.5" font-weight="500" opacity="0.85">lado do 21 →</text>
+
+                        <!-- Ápice e Borda Incisal -->
+                        <text x="350" y="612" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="600" letter-spacing="0.06em">BORDA INCISAL</text>
+                        <text x="350" y="628" text-anchor="middle" fill="#64748b" font-size="9.5">ângulo distal arredondado • ângulo mesial mais reto</text>
+
+                        <!-- Chave esquerda superior: RAIZ -->
+                        <path d="M 224,62 L 210,62 L 210,336 L 224,336" fill="none" stroke="#d9a85d" stroke-width="2" stroke-linecap="round"/>
+                        <text x="198" y="196" text-anchor="end" fill="#e5bc7a" font-size="13" font-weight="800" letter-spacing="0.08em">RAIZ</text>
+                        <text x="198" y="213" text-anchor="end" fill="#94a3b8" font-size="9.5" font-weight="500">3 terços (9 áreas)</text>
+
+                        <!-- Chave esquerda inferior: COROA -->
+                        <path d="M 224,348 L 210,348 L 210,580 L 224,580" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+                        <text x="198" y="458" text-anchor="end" fill="#7dd3fc" font-size="13" font-weight="800" letter-spacing="0.08em">COROA</text>
+                        <text x="198" y="475" text-anchor="end" fill="#94a3b8" font-size="9.5" font-weight="500">3 terços (9 áreas)</text>
+
+                        <!-- Rótulo do plano cervical (JCE) à direita -->
+                        <g transform="translate(492, 342)">
+                            <rect x="0" y="-12" width="118" height="24" rx="6" fill="#0f172a" fill-opacity="0.9" stroke="#d97706" stroke-width="1"/>
+                            <text x="59" y="4" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700">Linha Cervical (JCE)</text>
+                        </g>
+
+                        <!-- Linha Média Vertical (entre 11 e 21) à direita do dente -->
+                        <line x1="482" y1="32" x2="482" y2="594" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="5 5" opacity="0.6"/>
+                        <g transform="translate(500, 140)">
+                            <rect x="0" y="-22" width="102" height="44" rx="8" fill="#0f172a" fill-opacity="0.88" stroke="#334155" stroke-width="1"/>
+                            <text x="51" y="-4" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700">LINHA MÉDIA</text>
+                            <text x="51" y="11" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="500">entre 11 e 21</text>
+                        </g>
+
+                        <!-- Referência rápida dos ângulos incisais -->
+                        <text x="234" y="598" text-anchor="end" fill="#64748b" font-size="9.5" font-weight="500">Disto-incisal</text>
+                        <text x="466" y="598" text-anchor="start" fill="#64748b" font-size="9.5" font-weight="500">Mésio-incisal</text>
+                    </g>
+
+                    <!-- =========================================================
+                         4. RÓTULOS DOS TERÇOS (toggle "Mostrar Nomes dos Terços" — inicia OFF)
+                         ========================================================= -->
+                    <g id="third-labels-layer" class="guides-layer guides-hidden">
+                        <!-- Nomes dos terços da Raiz -->
+                        <text x="198" y="109" text-anchor="end" fill="#fde68a" font-size="11" font-weight="600">Terço Apical</text>
+                        <text x="198" y="203" text-anchor="end" fill="#fde68a" font-size="11" font-weight="600" opacity="0">Terço Médio</text>
+                        <text x="198" y="297" text-anchor="end" fill="#fde68a" font-size="11" font-weight="600">Terço Cervical</text>
+
+                        <!-- Pequeno ajuste à direita para não colidir com o rótulo "RAIZ" -->
+                        <text x="498" y="111" text-anchor="start" fill="#fde68a" font-size="10.5" font-weight="600">T. Apical</text>
+                        <text x="498" y="205" text-anchor="start" fill="#fde68a" font-size="10.5" font-weight="600">T. Médio</text>
+                        <text x="498" y="299" text-anchor="start" fill="#fde68a" font-size="10.5" font-weight="600">T. Cervical</text>
+
+                        <!-- Nomes dos terços da Coroa -->
+                        <text x="498" y="386" text-anchor="start" fill="#bae6fd" font-size="10.5" font-weight="600">T. Cervical</text>
+                        <text x="498" y="466" text-anchor="start" fill="#bae6fd" font-size="10.5" font-weight="600">T. Médio</text>
+                        <text x="498" y="546" text-anchor="start" fill="#bae6fd" font-size="10.5" font-weight="600">T. Incisal</text>
+                    </g>
+                </svg>
+            </div>
+        </section>
+
+        <!-- Barra de Controles / Opções -->
+        <footer class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+                <!-- Toggle Mostrar Guias (Mesial/Distal, Coroa/Raiz, Linha Média) -->
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                    <div class="relative">
+                        <input type="checkbox" id="toggle-guides" class="sr-only toggle-checkbox" checked>
+                        <div class="toggle-label w-10 h-5 bg-slate-700 rounded-full transition-colors duration-200 flex items-center p-0.5">
+                            <div class="toggle-dot w-4 h-4 bg-white rounded-full shadow transform transition-transform duration-200"></div>
+                        </div>
+                    </div>
+                    <span class="text-xs sm:text-sm font-medium text-slate-300">Guias (Mesial/Distal, Coroa/Raiz)</span>
+                </label>
+
+                <!-- Toggle Mostrar Nomes dos Terços (inicia desativado para desafio real) -->
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                    <div class="relative">
+                        <input type="checkbox" id="toggle-third-labels" class="sr-only toggle-checkbox">
+                        <div class="toggle-label w-10 h-5 bg-slate-700 rounded-full transition-colors duration-200 flex items-center p-0.5">
+                            <div class="toggle-dot w-4 h-4 bg-white rounded-full shadow transform transition-transform duration-200"></div>
+                        </div>
+                    </div>
+                    <span class="text-xs sm:text-sm font-medium text-slate-300">Mostrar Nomes dos Terços (Estudo)</span>
+                </label>
+            </div>
+
+            <!-- Botão Reiniciar -->
+            <button id="btn-reset" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition-all cursor-pointer">
+                <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                </svg>
+                Reiniciar
+            </button>
+        </footer>
+    </main>
+
+    <script>
+        /**
+         * =========================================================================
+         * FUNÇÕES DE ARMAZENAMENTO SEGURO (compatível com visualizadores restritivos)
+         * =========================================================================
+         */
+        function safeGetStorage(key, fallback = '0') {
+            try {
+                const val = localStorage.getItem(key);
+                return val !== null ? val : fallback;
+            } catch (_) {
+                return fallback;
+            }
+        }
+
+        function safeSetStorage(key, value) {
+            try {
+                localStorage.setItem(key, String(value));
+            } catch (_) {
+                // Ignora silenciosamente se localStorage estiver bloqueado
+            }
+        }
+
+        /**
+         * =========================================================================
+         * MODELO GEOMÉTRICO E ANATÔMICO DAS 18 SUBDIVISÕES DO FDI 11
+         * =========================================================================
+         */
+        const GRID_X = 236;
+        const COL_W = 76; // 3 colunas × 76 = 228 px (x: 236..464)
+
+        // Na visão clínica frontal do FDI 11 (superior direito do paciente):
+        // Esquerda = Distal (lado do dente 12); Direita = Mesial (lado da linha média / 21)
+        const COLUMNS = [
+            { id: 'distal', label: 'Distal' },
+            { id: 'medio',  label: 'Média'  },
+            { id: 'mesial', label: 'Mesial' }
+        ];
+
+        // 6 faixas horizontais: 3 terços da Raiz (y: 60..342) + 3 terços da Coroa (y: 342..582)
+        const ROWS = [
+            { part: 'raiz',  partLabel: 'Raiz',  third: 'apical',   thirdLabel: 'Apical',   y: 60,  h: 94 },
+            { part: 'raiz',  partLabel: 'Raiz',  third: 'medio',    thirdLabel: 'Médio',    y: 154, h: 94 },
+            { part: 'raiz',  partLabel: 'Raiz',  third: 'cervical', thirdLabel: 'Cervical', y: 248, h: 94 },
+            { part: 'coroa', partLabel: 'Coroa', third: 'cervical', thirdLabel: 'Cervical', y: 342, h: 80 },
+            { part: 'coroa', partLabel: 'Coroa', third: 'medio',    thirdLabel: 'Médio',    y: 422, h: 80 },
+            { part: 'coroa', partLabel: 'Coroa', third: 'incisal',  thirdLabel: 'Incisal',  y: 502, h: 80 }
+        ];
+
+        // Gera o catálogo completo com as 18 regiões
+        const REGIONS = [];
+        ROWS.forEach((row, rIdx) => {
+            COLUMNS.forEach((col, cIdx) => {
+                const id = `${row.part}_${row.third}_${col.id}`;
+                REGIONS.push({
+                    id,
+                    rowIdx: rIdx,
+                    colIdx: cIdx,
+                    part: row.part,
+                    partLabel: row.partLabel,
+                    third: row.third,
+                    thirdLabel: row.thirdLabel,
+                    col: col.id,
+                    colLabel: col.label,
+                    x: GRID_X + cIdx * COL_W,
+                    y: row.y,
+                    w: COL_W,
+                    h: row.h,
+                    // Ex.: "Porção Distal do Terço Cervical da Coroa"
+                    fullName: `Porção ${col.label} do Terço ${row.thirdLabel} da ${row.partLabel}`
+                });
+            });
+        });
+
+        const REGION_BY_ID = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
+
+        /**
+         * =========================================================================
+         * ESTADO DO JOGO
+         * =========================================================================
+         */
+        const state = {
+            scope: 'full',       // 'full' (18: Coroa + Raiz) | 'crown' (9: Só Coroa)
+            gameMode: 'find',    // 'find' (Clicar na região) | 'identify' (Identificar região)
+            showGuides: true,
+            showThirdLabels: false,
+            hits: 0,
+            misses: 0,
+            streak: 0,
+            bestStreaks: {
+                full_find: Number(safeGetStorage('tercos11_full_find_best', '0')),
+                crown_find: Number(safeGetStorage('tercos11_crown_find_best', '0')),
+                full_identify: Number(safeGetStorage('tercos11_full_identify_best', '0')),
+                crown_identify: Number(safeGetStorage('tercos11_crown_identify_best', '0'))
+            },
+            currentTarget: null,
+            // Seleção atual do usuário no modo invertido
+            picked: { col: null, third: null, part: null },
+            isLocked: false,
+            nextTimeout: null
+        };
+
+        // Referências de UI
+        const elGridLayer = document.getElementById('grid-layer');
+        const elGuidesLayer = document.getElementById('guides-layer');
+        const elThirdLabelsLayer = document.getElementById('third-labels-layer');
+        const elHits = document.getElementById('stat-hits');
+        const elMisses = document.getElementById('stat-misses');
+        const elStreak = document.getElementById('stat-streak');
+        const elBest = document.getElementById('stat-best');
+        const elAccuracy = document.getElementById('stat-accuracy');
+        const elFindPanel = document.getElementById('find-mode-panel');
+        const elIdentifyPanel = document.getElementById('identify-panel');
+        const elTargetBadge = document.getElementById('target-badge');
+        const elIdentifyPreview = document.getElementById('identify-preview');
+        const btnSubmitIdentify = document.getElementById('btn-submit-identify');
+        const elFeedbackBox = document.getElementById('feedback-box');
+        const btnScopeFull = document.getElementById('scope-full');
+        const btnScopeCrown = document.getElementById('scope-crown');
+        const btnGameFind = document.getElementById('game-mode-find');
+        const btnGameIdentify = document.getElementById('game-mode-identify');
+        const toggleGuides = document.getElementById('toggle-guides');
+        const toggleThirdLabels = document.getElementById('toggle-third-labels');
+        const btnReset = document.getElementById('btn-reset');
+
+        /**
+         * Renderiza os 18 quadrantes SVG exatamente sobre a face vestibular do FDI 11.
+         */
+        function renderGrid() {
+            elGridLayer.innerHTML = '';
+            const svgNS = 'http://www.w3.org/2000/svg';
+
+            REGIONS.forEach((reg) => {
+                const rect = document.createElementNS(svgNS, 'rect');
+                rect.setAttribute('id', `quad-${reg.id}`);
+                rect.setAttribute('data-region', reg.id);
+                rect.setAttribute('class', 'quad-cell');
+                rect.setAttribute('x', reg.x);
+                rect.setAttribute('y', reg.y);
+                rect.setAttribute('width', reg.w);
+                rect.setAttribute('height', reg.h);
+                rect.setAttribute('rx', '3');
+                rect.setAttribute('role', 'button');
+                rect.setAttribute('tabindex', '0');
+                rect.setAttribute('aria-label', reg.fullName);
+
+                // Clique e acessibilidade por teclado
+                rect.addEventListener('click', () => handleQuadClick(reg.id));
+                rect.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleQuadClick(reg.id);
+                    }
+                });
+
+                elGridLayer.appendChild(rect);
+            });
+        }
+
+        /**
+         * Chaves de recorde em memória e localStorage por combinação (escopo + modo).
+         */
+        function getBestKey() {
+            return `${state.scope}_${state.gameMode}`;
+        }
+
+        function getBestStorageKey() {
+            return `tercos11_${state.scope}_${state.gameMode}_best`;
+        }
+
+        /**
+         * Retorna as regiões disponíveis conforme o escopo (18 completas ou 9 da coroa).
+         */
+        function getAvailableRegions() {
+            return state.scope === 'crown'
+                ? REGIONS.filter((r) => r.part === 'coroa')
+                : REGIONS;
+        }
+
+        /**
+         * Atualiza a disponibilidade visual/interativa das células da raiz ao alternar o escopo.
+         */
+        function syncScopeUI() {
+            REGIONS.forEach((reg) => {
+                const el = document.getElementById(`quad-${reg.id}`);
+                if (!el) return;
+                const disabled = state.scope === 'crown' && reg.part === 'raiz';
+                el.classList.toggle('quad-disabled', disabled);
+                el.setAttribute('tabindex', disabled ? '-1' : '0');
+                el.setAttribute('aria-disabled', String(disabled));
+            });
+
+            // No modo invertido, se estiver em "Só Coroa", esconde "Raiz" e pré-seleciona "Coroa"
+            const btnPartRaiz = document.querySelector('[data-pick-part="raiz"]');
+            const btnThirdApical = document.querySelector('[data-pick-third="apical"]');
+            if (btnPartRaiz) {
+                btnPartRaiz.disabled = state.scope === 'crown';
+                btnPartRaiz.classList.toggle('opacity-30', state.scope === 'crown');
+                btnPartRaiz.classList.toggle('cursor-not-allowed', state.scope === 'crown');
+            }
+            if (btnThirdApical) {
+                btnThirdApical.disabled = state.scope === 'crown';
+                btnThirdApical.classList.toggle('opacity-30', state.scope === 'crown');
+                btnThirdApical.classList.toggle('cursor-not-allowed', state.scope === 'crown');
+            }
+        }
+
+        /**
+         * Oculta os nomes nos atributos aria-label durante o modo invertido (para não dar cola).
+         */
+        function syncAriaLabels() {
+            REGIONS.forEach((reg) => {
+                const el = document.getElementById(`quad-${reg.id}`);
+                if (!el) return;
+                el.setAttribute(
+                    'aria-label',
+                    state.gameMode === 'identify' ? 'Subdivisão do dente 11' : reg.fullName
+                );
+            });
+        }
+
+        /**
+         * Atualiza os indicadores numéricos do placar.
+         */
+        function updateStatsUI() {
+            elHits.textContent = state.hits;
+            elMisses.textContent = state.misses;
+            elStreak.textContent = state.streak;
+            elBest.textContent = state.bestStreaks[getBestKey()] || 0;
+
+            const total = state.hits + state.misses;
+            elAccuracy.textContent = total === 0 ? '—' : `${Math.round((state.hits / total) * 100)}%`;
+        }
+
+        /**
+         * Remove classes de destaque de todos os quadrantes.
+         */
+        function clearQuadFeedback() {
+            document.querySelectorAll('.quad-cell').forEach((el) => {
+                el.classList.remove('quad-correct', 'quad-wrong', 'quad-reveal', 'quad-locked', 'quad-prompt');
+            });
+        }
+
+        /**
+         * Atualiza o visual dos botões de montagem no modo invertido e o texto de pré-visualização.
+         */
+        function updateIdentifySelectionUI() {
+            const colLabels = { distal: 'Distal', medio: 'Média', mesial: 'Mesial' };
+            const thirdLabels = { apical: 'Apical', cervical: 'Cervical', medio: 'Médio', incisal: 'Incisal' };
+            const partLabels = { raiz: 'Raiz', coroa: 'Coroa' };
+
+            const activeBtnClasses = 'bg-sky-500 text-slate-950 border-sky-400 shadow';
+            const inactiveBtnClasses = 'bg-slate-800/80 text-slate-300 border-slate-700 hover:border-sky-400/60';
+
+            document.querySelectorAll('[data-pick-col]').forEach((btn) => {
+                const isSelected = btn.getAttribute('data-pick-col') === state.picked.col;
+                btn.className = `pick-btn px-1.5 py-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${isSelected ? activeBtnClasses : inactiveBtnClasses}`;
+            });
+
+            document.querySelectorAll('[data-pick-third]').forEach((btn) => {
+                const val = btn.getAttribute('data-pick-third');
+                const isSelected = val === state.picked.third;
+                const isDisabled = btn.disabled;
+                btn.className = `pick-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${isDisabled ? 'opacity-30 cursor-not-allowed bg-slate-900 text-slate-500 border-slate-800' : `cursor-pointer ${isSelected ? activeBtnClasses : inactiveBtnClasses}`}`;
+            });
+
+            document.querySelectorAll('[data-pick-part]').forEach((btn) => {
+                const val = btn.getAttribute('data-pick-part');
+                const isSelected = val === state.picked.part;
+                const isDisabled = btn.disabled;
+                btn.className = `pick-btn px-2 py-2 rounded-lg text-xs font-semibold border transition-all ${isDisabled ? 'opacity-30 cursor-not-allowed bg-slate-900 text-slate-500 border-slate-800' : `cursor-pointer ${isSelected ? activeBtnClasses : inactiveBtnClasses}`}`;
+            });
+
+            const cText = state.picked.col ? `Porção ${colLabels[state.picked.col]}` : 'Porção ___';
+            const tText = state.picked.third ? `Terço ${thirdLabels[state.picked.third]}` : 'Terço ___';
+            const pText = state.picked.part ? partLabels[state.picked.part] : '___';
+
+            const allSelected = state.picked.col && state.picked.third && state.picked.part;
+            elIdentifyPreview.textContent = `${cText} do ${tText} da ${pText}`;
+            elIdentifyPreview.className = allSelected
+                ? 'flex-1 w-full px-3 py-2 rounded-xl bg-sky-500/15 border border-sky-400/50 text-xs sm:text-sm font-bold text-sky-200 text-center min-h-[2.4rem] flex items-center justify-center'
+                : 'flex-1 w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-xs sm:text-sm font-semibold text-slate-400 text-center min-h-[2.4rem] flex items-center justify-center';
+        }
+
+        /**
+         * Alterna o escopo entre Coroa + Raiz (18) e Só Coroa (9).
+         */
+        function setScope(scope) {
+            if (scope !== 'full' && scope !== 'crown') return;
+            state.scope = scope;
+
+            const isCrown = scope === 'crown';
+            const activeClasses = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-sky-500 text-slate-950 shadow';
+            const inactiveClasses = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-400 hover:text-slate-200';
+
+            btnScopeFull.className = isCrown ? inactiveClasses : activeClasses;
+            btnScopeCrown.className = isCrown ? activeClasses : inactiveClasses;
+            btnScopeFull.setAttribute('aria-selected', String(!isCrown));
+            btnScopeCrown.setAttribute('aria-selected', String(isCrown));
+
+            syncScopeUI();
+            state.hits = 0;
+            state.misses = 0;
+            state.streak = 0;
+            updateStatsUI();
+            pickNextTarget();
+        }
+
+        /**
+         * Alterna entre o modo clássico ("Clicar na região") e o modo invertido ("Identificar região").
+         */
+        function setGameMode(mode) {
+            if (mode !== 'find' && mode !== 'identify') return;
+            state.gameMode = mode;
+
+            const isIdentify = mode === 'identify';
+            const activeClasses = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-emerald-500 text-slate-950 shadow';
+            const inactiveClasses = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-400 hover:text-slate-200';
+
+            btnGameFind.className = isIdentify ? inactiveClasses : activeClasses;
+            btnGameIdentify.className = isIdentify ? activeClasses : inactiveClasses;
+            btnGameFind.setAttribute('aria-selected', String(!isIdentify));
+            btnGameIdentify.setAttribute('aria-selected', String(isIdentify));
+
+            elFindPanel.classList.toggle('hidden', isIdentify);
+            elFindPanel.classList.toggle('flex', !isIdentify);
+            elIdentifyPanel.classList.toggle('hidden', !isIdentify);
+            elIdentifyPanel.classList.toggle('flex', isIdentify);
+
+            syncAriaLabels();
+            state.hits = 0;
+            state.misses = 0;
+            state.streak = 0;
+            updateStatsUI();
+            pickNextTarget();
+        }
+
+        /**
+         * Sorteia a próxima subdivisão sem repetir imediatamente a anterior.
+         */
+        function pickNextTarget() {
+            if (state.nextTimeout) {
+                clearTimeout(state.nextTimeout);
+                state.nextTimeout = null;
+            }
+            state.isLocked = false;
+            clearQuadFeedback();
+
+            const pool = getAvailableRegions();
+            const candidates = (pool.length > 1 && state.currentTarget)
+                ? pool.filter((r) => r.id !== state.currentTarget.id)
+                : pool;
+            const next = candidates[Math.floor(Math.random() * candidates.length)];
+            state.currentTarget = next;
+
+            // Reseta a caixa de feedback
+            elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-slate-800/50 text-slate-400 border border-slate-800';
+
+            if (state.gameMode === 'identify') {
+                // Trava cliques na grade e destaca em azul o quadrante alvo
+                document.querySelectorAll('.quad-cell').forEach((el) => el.classList.add('quad-locked'));
+                const targetEl = document.getElementById(`quad-${next.id}`);
+                if (targetEl) targetEl.classList.add('quad-prompt');
+
+                state.picked = {
+                    col: null,
+                    third: null,
+                    part: state.scope === 'crown' ? 'coroa' : null
+                };
+                btnSubmitIdentify.disabled = false;
+                btnSubmitIdentify.textContent = 'Confirmar';
+                updateIdentifySelectionUI();
+
+                elFeedbackBox.textContent = 'Observe a posição vertical e mésio-distal da região em azul e confirme.';
+            } else {
+                elTargetBadge.textContent = next.fullName;
+                elFeedbackBox.textContent = 'Observe a face vestibular do FDI 11 e clique no quadrante correspondente.';
+            }
+        }
+
+        /**
+         * Registra acerto ou erro e atualiza recordes e placar.
+         */
+        function registerResult(isHit) {
+            if (isHit) {
+                state.hits++;
+                state.streak++;
+                const key = getBestKey();
+                if (state.streak > (state.bestStreaks[key] || 0)) {
+                    state.bestStreaks[key] = state.streak;
+                    safeSetStorage(getBestStorageKey(), state.streak);
+                }
+            } else {
+                state.misses++;
+                state.streak = 0;
+            }
+            updateStatsUI();
+        }
+
+        /**
+         * Trata o clique do usuário em um quadrante (modo clássico "Clicar na região").
+         */
+        function handleQuadClick(clickedId) {
+            if (state.gameMode !== 'find' || state.isLocked || !state.currentTarget) return;
+
+            const clickedReg = REGION_BY_ID[clickedId];
+            if (!clickedReg) return;
+            if (state.scope === 'crown' && clickedReg.part === 'raiz') return;
+
+            state.isLocked = true;
+            document.querySelectorAll('.quad-cell').forEach((el) => el.classList.add('quad-locked'));
+
+            const targetReg = state.currentTarget;
+            const clickedEl = document.getElementById(`quad-${clickedReg.id}`);
+            const targetEl = document.getElementById(`quad-${targetReg.id}`);
+
+            if (clickedReg.id === targetReg.id) {
+                registerResult(true);
+                if (clickedEl) clickedEl.classList.add('quad-correct');
+
+                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 cursor-pointer';
+                elFeedbackBox.textContent = `Correto! ${targetReg.fullName}`;
+
+                state.nextTimeout = setTimeout(pickNextTarget, 1100);
+            } else {
+                registerResult(false);
+                if (clickedEl) clickedEl.classList.add('quad-wrong');
+                if (targetEl) targetEl.classList.add('quad-reveal');
+
+                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-rose-500/15 text-rose-200 border border-rose-500/40 cursor-pointer';
+                elFeedbackBox.innerHTML = `<span>Ops! Você clicou em <strong>${clickedReg.fullName}</strong>. A região correta (em verde) é <strong>${targetReg.fullName}</strong>.</span>`;
+
+                state.nextTimeout = setTimeout(pickNextTarget, 2600);
+            }
+        }
+
+        /**
+         * Valida a descrição montada no modo invertido ("Identificar região").
+         */
+        function handleIdentifySubmit() {
+            if (state.gameMode !== 'identify' || !state.currentTarget) return;
+
+            if (state.isLocked) {
+                pickNextTarget();
+                return;
+            }
+
+            const { col, third, part } = state.picked;
+            if (!col || !third || !part) {
+                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-amber-500/15 text-amber-200 border border-amber-500/40';
+                elFeedbackBox.textContent = 'Selecione as 3 opções (Porção, Terço e Estrutura) antes de confirmar.';
+                return;
+            }
+
+            // Aviso educativo para combinações anatomicamente impossíveis (sem penalizar o placar)
+            if (part === 'coroa' && third === 'apical') {
+                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-amber-500/15 text-amber-200 border border-amber-500/40';
+                elFeedbackBox.textContent = 'Na coroa não existe terço apical — o terço da borda livre da coroa é o Incisal.';
+                return;
+            }
+            if (part === 'raiz' && third === 'incisal') {
+                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-amber-500/15 text-amber-200 border border-amber-500/40';
+                elFeedbackBox.textContent = 'Na raiz não existe terço incisal — o terço da ponta da raiz é o Apical.';
+                return;
+            }
+
+            state.isLocked = true;
+            btnSubmitIdentify.textContent = 'Próximo';
+
+            const typedId = `${part}_${third}_${col}`;
+            const typedReg = REGION_BY_ID[typedId];
+            const targetReg = state.currentTarget;
+            const targetEl = document.getElementById(`quad-${targetReg.id}`);
+            const typedEl = document.getElementById(`quad-${typedId}`);
+
+            if (targetEl) targetEl.classList.remove('quad-prompt');
+
+            if (typedId === targetReg.id) {
+                registerResult(true);
+                if (targetEl) targetEl.classList.add('quad-correct');
+
+                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 cursor-pointer';
+                elFeedbackBox.textContent = `Correto! ${targetReg.fullName}`;
+
+                state.nextTimeout = setTimeout(pickNextTarget, 1200);
+            } else {
+                registerResult(false);
+                if (typedEl) typedEl.classList.add('quad-wrong');
+                if (targetEl) targetEl.classList.add('quad-reveal');
+
+                elFeedbackBox.className = 'mt-3 min-h-[2.75rem] w-full max-w-2xl flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 bg-rose-500/15 text-rose-200 border border-rose-500/40 cursor-pointer';
+                elFeedbackBox.innerHTML = `<span>Ops! Você respondeu <strong>${typedReg ? typedReg.fullName : typedId}</strong> (em vermelho). A região destacada era <strong>${targetReg.fullName}</strong>.</span>`;
+
+                state.nextTimeout = setTimeout(pickNextTarget, 2900);
+            }
+        }
+
+        /**
+         * Reinicia o placar da sessão atual e sorteia nova pergunta.
+         */
+        function resetGame() {
+            state.hits = 0;
+            state.misses = 0;
+            state.streak = 0;
+            updateStatsUI();
+            pickNextTarget();
+        }
+
+        // Eventos dos botões de seleção de escopo e modo
+        btnScopeFull.addEventListener('click', () => {
+            if (state.scope !== 'full') setScope('full');
+        });
+        btnScopeCrown.addEventListener('click', () => {
+            if (state.scope !== 'crown') setScope('crown');
+        });
+        btnGameFind.addEventListener('click', () => {
+            if (state.gameMode !== 'find') setGameMode('find');
+        });
+        btnGameIdentify.addEventListener('click', () => {
+            if (state.gameMode !== 'identify') setGameMode('identify');
+        });
+
+        // Eventos dos botões de montagem no modo invertido
+        document.querySelectorAll('[data-pick-col]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (state.isLocked) return;
+                state.picked.col = btn.getAttribute('data-pick-col');
+                updateIdentifySelectionUI();
+            });
+        });
+
+        document.querySelectorAll('[data-pick-third]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (state.isLocked || btn.disabled) return;
+                state.picked.third = btn.getAttribute('data-pick-third');
+                updateIdentifySelectionUI();
+            });
+        });
+
+        document.querySelectorAll('[data-pick-part]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (state.isLocked || btn.disabled) return;
+                state.picked.part = btn.getAttribute('data-pick-part');
+                updateIdentifySelectionUI();
+            });
+        });
+
+        btnSubmitIdentify.addEventListener('click', handleIdentifySubmit);
+
+        // Toggle Guias (Mesial/Distal, Coroa/Raiz, Linha Média)
+        toggleGuides.addEventListener('change', (e) => {
+            state.showGuides = e.target.checked;
+            elGuidesLayer.classList.toggle('guides-hidden', !state.showGuides);
+        });
+
+        // Toggle Nomes dos Terços (modo estudo)
+        toggleThirdLabels.addEventListener('change', (e) => {
+            state.showThirdLabels = e.target.checked;
+            elThirdLabelsLayer.classList.toggle('guides-hidden', !state.showThirdLabels);
+        });
+
+        btnReset.addEventListener('click', resetGame);
+
+        // Permite clicar na mensagem de feedback para avançar imediatamente após acerto/erro
+        elFeedbackBox.addEventListener('click', () => {
+            if (state.isLocked) pickNextTarget();
+        });
+
+        // Inicialização do jogo
+        renderGrid();
+        syncScopeUI();
+        syncAriaLabels();
+        elGuidesLayer.classList.toggle('guides-hidden', !state.showGuides);
+        elThirdLabelsLayer.classList.toggle('guides-hidden', !state.showThirdLabels);
+        updateStatsUI();
+        pickNextTarget();
+    </script>
+</body>
+</html>
