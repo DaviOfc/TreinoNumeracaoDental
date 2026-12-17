@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz de Anomalias Dentais — Unidade I</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0b1120; color: #f8fafc; -webkit-tap-highlight-color: transparent; }
+        .option-btn { transition: all .16s ease; }
+        .option-btn:not(:disabled):hover { border-color: rgba(56,189,248,.65); background-color: rgba(30,41,59,.95); }
+        .option-correct { border-color: #4ade80 !important; background-color: rgba(34,197,94,.18) !important; color: #bbf7d0 !important; }
+        .option-wrong { border-color: #f87171 !important; background-color: rgba(239,68,68,.16) !important; color: #fecaca !important; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-3 sm:p-5">
+    <main class="w-full max-w-4xl flex flex-col gap-3 sm:gap-4">
+        <header class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl">
+            <div>
+                <h1 class="text-base sm:text-lg font-bold text-slate-100 leading-tight">Quiz de Anomalias Dentais</h1>
+                <p class="text-xs text-slate-400">Anatomia e Escultura Dental • Unidade I • 15 perguntas</p>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 sm:gap-2 text-center">
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Acertos</div>
+                    <div id="stat-hits" class="text-sm sm:text-base font-bold text-emerald-400">0</div>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Erros</div>
+                    <div id="stat-misses" class="text-sm sm:text-base font-bold text-rose-400">0</div>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Seq.</div>
+                    <div id="stat-streak" class="text-sm sm:text-base font-bold text-amber-400">0</div>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Precisão</div>
+                    <div id="stat-accuracy" class="text-sm sm:text-base font-bold text-slate-200">—</div>
+                </div>
+            </div>
+        </header>
+
+        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
+            <div class="flex items-center justify-between gap-3 mb-2">
+                <span id="category" class="text-[11px] uppercase tracking-wider font-bold text-sky-400"></span>
+                <span id="progress-label" class="text-xs text-slate-400 font-semibold"></span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden mb-5">
+                <div id="progress-bar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width:0%"></div>
+            </div>
+
+            <div id="quiz-panel">
+                <h2 id="question" class="text-lg sm:text-2xl font-extrabold leading-snug text-slate-100 mb-5"></h2>
+                <div id="options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                <div id="feedback" class="hidden mt-5 rounded-xl border p-4 text-sm leading-relaxed"></div>
+                <button id="next-btn" type="button" class="hidden mt-4 w-full sm:w-auto px-6 py-3 rounded-xl bg-sky-500 text-slate-950 font-extrabold hover:bg-sky-400 transition-all cursor-pointer">Próxima pergunta</button>
+            </div>
+
+            <div id="final-panel" class="hidden text-center py-6">
+                <div class="text-5xl mb-3">🦷</div>
+                <h2 class="text-2xl font-extrabold mb-2">Quiz concluído</h2>
+                <p id="final-text" class="text-slate-300 mb-5"></p>
+                <button id="restart-btn" type="button" class="px-6 py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold hover:bg-emerald-400 transition-all cursor-pointer">Jogar de novo</button>
+            </div>
+        </section>
+
+        <p class="text-center text-xs text-slate-500">Pegadinha clássica: geminação = 1 germe tentando se dividir, contagem normal. Fusão = 2 germes se unindo, um dente a menos na contagem.</p>
+    </main>
+
+<script>
+const QUESTIONS = [
+  { category: "Número", q: "Um dente permanente nunca se formou, sem histórico de extração. Como se chama essa ausência congênita?", options: ["Agenesia", "Anquilose", "Transposição", "Dilaceração"], answer: 0,
+    why: "Agenesia é a ausência congênita por falta de formação do germe dental. Hipodontia é a ausência de poucos dentes; anodontia, a ausência total." },
+  { category: "Número", q: "Um dente supranumerário pequeno aparece na linha média, entre o 11 e o 21. Qual é o nome dele?", options: ["Dens in dente", "Mesiodens", "Taurodonte", "Dente conoide"], answer: 1,
+    why: "Mesiodens é o supranumerário localizado na linha média da maxila, entre os incisivos centrais superiores." },
+  { category: "Tamanho e forma", q: "O incisivo lateral superior é bem menor que o normal e tem formato de cone. Isso é exemplo de:", options: ["Macrodontia", "Concrescência", "Microdontia localizada", "Geminação"], answer: 2,
+    why: "Microdontia é o dente menor que o normal. O lateral superior conoide é a forma localizada mais clássica." },
+  { category: "Tamanho e forma", q: "Um dente apresenta dimensões maiores que o padrão normal para aquele grupo dental. O termo é:", options: ["Microdontia", "Macrodontia", "Hipoplasia", "Agenesia"], answer: 1,
+    why: "Macrodontia é o aumento do tamanho do dente. Não confundir com fusão, em que dois germes se unem e a contagem cai." },
+  { category: "Tamanho e forma", q: "Há uma invaginação de esmalte e dentina para dentro da coroa, muito associada ao incisivo lateral superior. Qual anomalia é essa?", options: ["Dens in dente", "Taurodontia", "Anquilose", "Mesiodens"], answer: 0,
+    why: "Dens in dente, ou dens invaginatus, é a invaginação dos tecidos coronários para o interior do dente, como um dente dentro do outro." },
+  { category: "Tamanho e forma", q: "Um molar tem câmara pulpar bem alongada no sentido vertical e a furca deslocada para apical. Isso caracteriza:", options: ["Dens in dente", "Dilaceração", "Taurodontia", "Concrescência"], answer: 2,
+    why: "Na taurodontia o corpo do dente é alongado, a câmara pulpar é ampla e a bifurcação das raízes fica mais apical." },
+  { category: "União", q: "Um único germe tenta se dividir, formando uma coroa larga e bífida, e a contagem de dentes na arcada permanece normal. Isso é:", options: ["Fusão", "Concrescência", "Geminação", "Transposição"], answer: 2,
+    why: "Geminação: um germe tentando se dividir. Contando o dente anômalo como um, o número total da arcada é normal." },
+  { category: "União", q: "Dois germes vizinhos se unem durante o desenvolvimento e, ao contar os dentes da arcada, falta um dente. Isso é:", options: ["Geminação", "Fusão", "Anquilose", "Macrodontia"], answer: 1,
+    why: "Fusão: dois germes se unindo, com união de dentina. A contagem fica com um dente a menos — é o que diferencia da geminação." },
+  { category: "União", q: "Dois dentes já formados estão unidos apenas pelo cemento das raízes, sem união de dentina. O nome é:", options: ["Fusão", "Geminação", "Concrescência", "Dens in dente"], answer: 2,
+    why: "Concrescência é a união só pelo cemento, geralmente após a formação das raízes. Na fusão, a união envolve dentina." },
+  { category: "Posição e erupção", q: "O canino e o primeiro pré-molar erupcionam trocando de lugar um com o outro na arcada. Isso se chama:", options: ["Transposição", "Anquilose", "Impactação", "Agenesia"], answer: 0,
+    why: "Transposição é a troca de posição entre dois dentes vizinhos na arcada. O par clássico é canino com primeiro pré-molar." },
+  { category: "Posição e erupção", q: "Um canino superior permanece dentro do osso porque sua erupção foi impedida por uma barreira física ou posição desfavorável. Ele está:", options: ["Anquilosado", "Impactado", "Transposto", "Geminado"], answer: 1,
+    why: "Dente impactado é aquele cuja erupção foi impedida por barreira física, falta de espaço ou posição desfavorável." },
+  { category: "Posição e erupção", q: "Um dente está fundido diretamente ao osso alveolar, sem ligamento periodontal, e fica em infraoclusão. Isso é:", options: ["Concrescência", "Fusão", "Anquilose", "Taurodontia"], answer: 2,
+    why: "Anquilose é a fusão do cemento ao osso alveolar, com perda do ligamento periodontal. Não confundir com concrescência, que une dois dentes pelo cemento." },
+  { category: "Estrutura", q: "Um defeito hereditário atinge a formação do esmalte de todos os dentes, com dentina normal. Qual é a anomalia?", options: ["Dentinogênese imperfeita", "Amelogênese imperfeita", "Hipoplasia de esmalte", "Taurodontia"], answer: 1,
+    why: "Amelogênese imperfeita é o defeito hereditário do esmalte. Se o defeito fosse da dentina, seria dentinogênese imperfeita." },
+  { category: "Estrutura", q: "Dentes opalescentes, coroas bulbosas, raízes curtas e câmaras pulpares obliteradas apontam para:", options: ["Amelogênese imperfeita", "Hipoplasia de esmalte", "Dentinogênese imperfeita", "Microdontia"], answer: 2,
+    why: "Esse conjunto é clássico da dentinogênese imperfeita, defeito hereditário da dentina, com desgaste rápido e obliteração pulpar." },
+  { category: "Estrutura", q: "Sulcos e fossas no esmalte, com áreas de esmalte fino por distúrbio durante sua formação, caracterizam:", options: ["Hipoplasia de esmalte", "Dens in dente", "Macrodontia", "Anquilose"], answer: 0,
+    why: "Hipoplasia de esmalte é defeito quantitativo: forma-se menos esmalte, gerando sulcos, fossas ou áreas finas. Defeito só de qualidade/mineralização é hipomineralização." }
+];
+
+let order = [], current = 0, hits = 0, misses = 0, streak = 0, answered = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function updateStats() {
+  document.getElementById('stat-hits').textContent = hits;
+  document.getElementById('stat-misses').textContent = misses;
+  document.getElementById('stat-streak').textContent = streak;
+  const total = hits + misses;
+  document.getElementById('stat-accuracy').textContent = total ? Math.round(hits / total * 100) + '%' : '—';
+}
+
+function render() {
+  answered = false;
+  const item = order[current];
+  document.getElementById('category').textContent = item.category;
+  document.getElementById('progress-label').textContent = `Pergunta ${current + 1} de ${order.length}`;
+  document.getElementById('progress-bar').style.width = (current / order.length * 100) + '%';
+  document.getElementById('question').textContent = item.q;
+  const feedback = document.getElementById('feedback');
+  feedback.className = 'hidden mt-5 rounded-xl border p-4 text-sm leading-relaxed';
+  document.getElementById('next-btn').classList.add('hidden');
+  document.getElementById('next-btn').textContent = current === order.length - 1 ? 'Ver resultado' : 'Próxima pergunta';
+
+  const box = document.getElementById('options');
+  box.innerHTML = '';
+  shuffle(item.options.map((text, idx) => ({ text, correct: idx === item.answer }))).forEach(opt => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = opt.text;
+    btn.className = 'option-btn text-left px-4 py-3.5 rounded-xl border border-slate-700 bg-slate-800/80 text-slate-200 font-semibold cursor-pointer';
+    btn.addEventListener('click', () => answer(btn, opt.correct, item));
+    box.appendChild(btn);
+  });
+  updateStats();
+}
+
+function answer(btn, correct, item) {
+  if (answered) return;
+  answered = true;
+  const buttons = [...document.querySelectorAll('.option-btn')];
+  buttons.forEach(b => {
+    b.disabled = true;
+    if (b.textContent === item.options[item.answer]) b.classList.add('option-correct');
+  });
+  if (correct) { hits++; streak++; } else { misses++; streak = 0; btn.classList.add('option-wrong'); }
+
+  const feedback = document.getElementById('feedback');
+  feedback.className = 'mt-5 rounded-xl border p-4 text-sm leading-relaxed ' +
+    (correct ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-100' : 'border-rose-500/50 bg-rose-500/10 text-rose-100');
+  feedback.innerHTML = `<strong>${correct ? 'Isso aí.' : 'Não foi dessa vez.'}</strong> ${item.why}`;
+  document.getElementById('next-btn').classList.remove('hidden');
+  document.getElementById('progress-bar').style.width = ((current + 1) / order.length * 100) + '%';
+  updateStats();
+}
+
+function start() {
+  order = shuffle(QUESTIONS);
+  current = 0; hits = 0; misses = 0; streak = 0;
+  document.getElementById('quiz-panel').classList.remove('hidden');
+  document.getElementById('final-panel').classList.add('hidden');
+  render();
+}
+
+document.getElementById('next-btn').addEventListener('click', () => {
+  if (current < order.length - 1) { current++; render(); return; }
+  document.getElementById('quiz-panel').classList.add('hidden');
+  document.getElementById('final-panel').classList.remove('hidden');
+  document.getElementById('category').textContent = 'Resultado';
+  document.getElementById('progress-label').textContent = `${order.length} de ${order.length}`;
+  document.getElementById('final-text').textContent =
+    `Você acertou ${hits} de ${order.length} (${Math.round(hits / order.length * 100)}%). ` +
+    (hits >= 13 ? 'Unidade I fechada, só revisar geminação x fusão antes da prova.' :
+     hits >= 10 ? 'Tá no caminho. Repete uma vez focando nas explicações do que errou.' :
+     'Vale repetir agora, lendo a explicação de cada erro. É assim que fixa.');
+});
+
+document.getElementById('restart-btn').addEventListener('click', start);
+start();
+</script>
+</body>
+</html>
